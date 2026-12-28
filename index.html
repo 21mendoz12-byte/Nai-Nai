@@ -1,15 +1,20 @@
 
+const SUPABASE_URL = "https://icxjeadofnotafxcpkhz.supabase.co/rest/v1/";
+
+const SUPABASE_KEY = "sb_publishable_3H89NpZFdz1q9IDWZ0KtDQ_IX8F7xvn";
+
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nai-Nai</title>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
@@ -21,101 +26,203 @@ body {
 header {
     background: #202020;
     padding: 18px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.logo {
-    font-size: 25px;
+    font-size: 24px;
     font-weight: bold;
 }
 
-button {
-    background: #383838;
+main { padding: 18px; }
+
+.panel, .video {
+    background: #222;
+    padding: 15px;
+    border-radius: 10px;
+    margin-bottom: 18px;
+}
+
+input, textarea {
+    display: block;
+    width: 100%;
+    margin: 12px 0;
+    padding: 12px;
+    border-radius: 7px;
+    border: 1px solid #444;
+    background: #303030;
     color: white;
-    border: none;
-    padding: 11px;
+}
+
+button {
+    background: #6255df;
+    color: white;
+    border: 0;
+    padding: 12px 18px;
     border-radius: 7px;
     cursor: pointer;
 }
 
-nav {
-    background: #202020;
-    padding: 12px;
-    border-top: 1px solid #333;
-}
-
-nav a {
-    color: white;
-    text-decoration: none;
-    margin-right: 18px;
-}
-
-main {
-    padding: 20px;
-}
-
-input {
-    background: #292929;
-    color: white;
-    border: 1px solid #444;
-    padding: 12px;
-    border-radius: 7px;
+video {
     width: 100%;
-    margin-top: 15px;
+    border-radius: 8px;
+    background: black;
 }
 
-.video {
-    background: #222;
-    padding: 18px;
-    border-radius: 10px;
-    margin-top: 20px;
-}
+#status { color: #aaa; }
 
-footer {
-    text-align: center;
-    color: #888;
-    padding: 30px;
-}
 </style>
 </head>
 
 <body>
 
-<header>
-    <div class="logo">Nai-Nai</div>
-    <button>Subir video</button>
-</header>
-
-<nav>
-    <a href="#">Inicio</a>
-    <a href="#">Videos</a>
-    <a href="#">Mi perfil</a>
-</nav>
+<header>Nai-Nai</header>
 
 <main>
 
-    <h2>Bienvenido a Nai-Nai</h2>
-    <p>Tu espacio para compartir videos.</p>
+<h2>Subir video</h2>
 
-    <input type="text"
-    placeholder="Buscar videos...">
+<div class="panel">
 
-    <h2>Videos recientes</h2>
+<input id="file" type="file" accept="video/*">
 
-    <div class="video">
-        <h3>¡Todavía no hay videos!</h3>
-        <p>Próximamente podrás compartir tus videos aquí.</p>
-    </div>
+<input id="title" type="text"
+placeholder="Título del video">
+
+<textarea id="description"
+placeholder="Descripción"></textarea>
+
+<button id="upload">Publicar video</button>
+
+<p id="status"></p>
+
+</div>
+
+<h2>Videos recientes</h2>
+
+<div id="videos"></div>
 
 </main>
 
-<footer>
-    Nai-Nai © 2026
-</footer>
+<script>
+
+// CONEXIÓN CON SUPABASE
+
+const SUPABASE_URL = "PEGA_AQUI_TU_PROJECT_URL";
+
+const SUPABASE_KEY = "PEGA_AQUI_TU_PUBLISHABLE_KEY";
+
+const supabase = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+const BUCKET = "videos";
+
+const fileInput = document.getElementById("file");
+const titleInput = document.getElementById("title");
+const descriptionInput = document.getElementById("description");
+const statusText = document.getElementById("status");
+
+document.getElementById("upload").onclick = async function() {
+
+    const file = fileInput.files[0];
+    const title = titleInput.value.trim();
+    const description = descriptionInput.value.trim();
+
+    if (!file) {
+        statusText.textContent = "Selecciona un video.";
+        return;
+    }
+
+    if (!title) {
+        statusText.textContent = "Escribe un título.";
+        return;
+    }
+
+    if (!file.type.startsWith("video/")) {
+        statusText.textContent = "Selecciona un archivo de video.";
+        return;
+    }
+
+    if (file.size > 50 * 1024 * 1024) {
+        statusText.textContent = "El video supera los 50 MB.";
+        return;
+    }
+
+    const extension = file.name.split(".").pop().toLowerCase();
+    const safeName = crypto.randomUUID() + "." + extension;
+
+    statusText.textContent = "Subiendo video...";
+
+    const { error } = await supabase.storage
+        .from(BUCKET)
+        .upload(safeName, file, {
+            contentType: file.type,
+            upsert: false
+        });
+
+    if (error) {
+        statusText.textContent = "Error: " + error.message;
+        return;
+    }
+
+    const { data } = supabase.storage
+        .from(BUCKET)
+        .getPublicUrl(safeName);
+
+    const videos = JSON.parse(
+        localStorage.getItem("nainai_videos") || "[]"
+    );
+
+    videos.unshift({
+        title: title,
+        description: description,
+        url: data.publicUrl
+    });
+
+    localStorage.setItem("nainai_videos", JSON.stringify(videos));
+
+    statusText.textContent = "¡Video subido correctamente!";
+
+    fileInput.value = "";
+    titleInput.value = "";
+    descriptionInput.value = "";
+
+    showVideos();
+};
+
+function showVideos() {
+
+    const container = document.getElementById("videos");
+
+    const videos = JSON.parse(
+        localStorage.getItem("nainai_videos") || "[]"
+    );
+
+    container.innerHTML = "";
+
+    videos.forEach(video => {
+
+        const div = document.createElement("div");
+        div.className = "video";
+
+        const heading = document.createElement("h3");
+        heading.textContent = video.title;
+
+        const description = document.createElement("p");
+        description.textContent = video.description;
+
+        const player = document.createElement("video");
+        player.src = video.url;
+        player.controls = true;
+        player.playsInline = true;
+
+        div.append(heading, description, player);
+        container.appendChild(div);
+
+    });
+}
+
+showVideos();
+
+</script>
 
 </body>
 </html>
-
-<button>Subir video</button>
