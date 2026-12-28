@@ -2,63 +2,118 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nai-Nai</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nai-Nai</title>
 
-    <style>
-        body {
-            background: #111;
-            color: white;
-            font-family: Arial, sans-serif;
-            margin: 0;
-        }
+<style>
+* {
+    box-sizing: border-box;
+}
 
-        header {
-            background: #202020;
-            padding: 18px;
-            font-size: 25px;
-            font-weight: bold;
-        }
+body {
+    margin: 0;
+    background: #111;
+    color: white;
+    font-family: Arial, sans-serif;
+}
 
-        main {
-            padding: 20px;
-        }
+header {
+    background: #202020;
+    padding: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
 
-        .video {
-            background: #252525;
-            padding: 15px;
-            border-radius: 10px;
-            margin-top: 15px;
-        }
+.logo {
+    font-size: 25px;
+    font-weight: bold;
+}
 
-        button {
-            background: #444;
-            color: white;
-            border: none;
-            padding: 10px 15px;
-            border-radius: 6px;
-        }
-    </style>
+button {
+    background: #383838;
+    color: white;
+    border: none;
+    padding: 11px;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+nav {
+    background: #202020;
+    padding: 12px;
+    border-top: 1px solid #333;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    margin-right: 18px;
+}
+
+main {
+    padding: 20px;
+}
+
+input {
+    background: #292929;
+    color: white;
+    border: 1px solid #444;
+    padding: 12px;
+    border-radius: 7px;
+    width: 100%;
+    margin-top: 15px;
+}
+
+.video {
+    background: #222;
+    padding: 18px;
+    border-radius: 10px;
+    margin-top: 20px;
+}
+
+footer {
+    text-align: center;
+    color: #888;
+    padding: 30px;
+}
+</style>
 </head>
 
 <body>
 
-    <header>
-        Nai-Nai
-    </header>
+<header>
+    <div class="logo">Nai-Nai</div>
+    <button>Subir video</button>
+</header>
 
-    <main>
-        <h2>Inicio</h2>
-        <p>Bienvenido a Nai-Nai.</p>
+<nav>
+    <a href="#">Inicio</a>
+    <a href="#">Videos</a>
+    <a href="#">Mi perfil</a>
+</nav>
 
-        <div class="video">
-            <h3>¡Próximamente!</h3>
-            <p>Aquí aparecerán los videos.</p>
-            <button>Me gusta</button>
-        </div>
+<main>
 
-    </main>
+    <h2>Bienvenido a Nai-Nai</h2>
+    <p>Tu espacio para compartir videos.</p>
+
+    <input type="text"
+    placeholder="Buscar videos...">
+
+    <h2>Videos recientes</h2>
+
+    <div class="video">
+        <h3>¡Todavía no hay videos!</h3>
+        <p>Próximamente podrás compartir tus videos aquí.</p>
+    </div>
+
+</main>
+
+<footer>
+    Nai-Nai © 2026
+</footer>
 
 </body>
 </html>
