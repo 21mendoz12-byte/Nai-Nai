@@ -210,7 +210,7 @@ function initialize() {
 // =================================
 
 async function uploadVideo() {
-
+alert("La función de publicar sí se ejecutó");
     if (!supabase) {
         statusText.textContent =
             "Supabase no está conectado.";
@@ -409,6 +409,7 @@ async function showVideos() {
 uploadButton.addEventListener(
     "click",
     uploadVideo
+    console.log("Evento del botón conectado");
 );
 
 // =================================
