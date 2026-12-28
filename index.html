@@ -1,9 +1,4 @@
 
-const SUPABASE_URL = "https://icxjeadofnotafxcpkhz.supabase.co/rest/v1/";
-
-const SUPABASE_KEY = "sb_publishable_3H89NpZFdz1q9IDWZ0KtDQ_IX8F7xvn";
-
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -104,9 +99,10 @@ placeholder="Descripción"></textarea>
 
 // CONEXIÓN CON SUPABASE
 
-const SUPABASE_URL = "PEGA_AQUI_TU_PROJECT_URL";
 
-const SUPABASE_KEY = "PEGA_AQUI_TU_PUBLISHABLE_KEY";
+const SUPABASE_URL = "https://icxjeadofnotafxcpkhz.supabase.co/rest/v1/";
+
+const SUPABASE_KEY = "sb_publishable_3H89NpZFdz1q9IDWZ0KtDQ_IX8F7xvn";
 
 const supabase = window.supabase.createClient(
     SUPABASE_URL,
@@ -167,28 +163,74 @@ document.getElementById("upload").onclick = async function() {
         .from(BUCKET)
         .getPublicUrl(safeName);
 
-    const videos = JSON.parse(
-        localStorage.getItem("nainai_videos") || "[]"
-    );
-
-    videos.unshift({
+const { error: dbError } = await supabase
+    .from("videos")
+    .insert({
         title: title,
         description: description,
-        url: data.publicUrl
+        storage_path: safeName,
+        video_url: data.publicUrl
     });
 
-    localStorage.setItem("nainai_videos", JSON.stringify(videos));
+if (dbError) {
+    statusText.textContent =
+        "El archivo se subió, pero falló la publicación: " + dbError.message;
+    return;
+}
 
-    statusText.textContent = "¡Video subido correctamente!";
+statusText.textContent = "¡Video publicado correctamente!";
 
-    fileInput.value = "";
-    titleInput.value = "";
-    descriptionInput.value = "";
+fileInput.value = "";
+titleInput.value = "";
+descriptionInput.value = "";
 
-    showVideos();
+await showVideos();
 };
 
-function showVideos() {
+async function showVideos() {
+
+    const container = document.getElementById("videos");
+
+    container.textContent = "Cargando videos...";
+
+    const { data: videos, error } = await supabase
+        .from("videos")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        container.textContent = "Error cargando videos: " + error.message;
+        return;
+    }
+
+    container.innerHTML = "";
+
+    if (!videos.length) {
+        container.textContent = "Todavía no hay videos.";
+        return;
+    }
+
+    videos.forEach(video => {
+
+        const div = document.createElement("div");
+        div.className = "video";
+
+        const heading = document.createElement("h3");
+        heading.textContent = video.title;
+
+        const description = document.createElement("p");
+        description.textContent = video.description;
+
+        const player = document.createElement("video");
+        player.src = video.video_url;
+        player.controls = true;
+        player.playsInline = true;
+
+        div.append(heading, description, player);
+        container.appendChild(div);
+
+    });
+}
 
     const container = document.getElementById("videos");
 
