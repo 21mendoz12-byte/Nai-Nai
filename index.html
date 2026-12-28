@@ -10,7 +10,7 @@
 
 <style>
 * { box-sizing: border-box; }
-
+    
 body {
     margin: 0;
     background: #111;
@@ -232,8 +232,11 @@ async function showVideos() {
     });
 }
 
-    const container = document.getElementById("videos");
+    const container = document.getElementById("upload").onclick = async function() {
 
+    alert("El botón funciona");
+
+    const file = fileInput.files[0];
     const videos = JSON.parse(
         localStorage.getItem("nainai_videos") || "[]"
     );
