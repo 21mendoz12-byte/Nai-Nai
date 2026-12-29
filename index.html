@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -9,9 +10,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
@@ -52,9 +51,7 @@ input, textarea {
     font: inherit;
 }
 
-input[type="file"] {
-    font-size: 13px;
-}
+input[type="file"] { font-size: 13px; }
 
 button {
     background: #6255df;
@@ -64,11 +61,16 @@ button {
     border-radius: 7px;
     cursor: pointer;
     font-weight: bold;
+    margin: 4px 3px 4px 0;
 }
 
 button:disabled {
     opacity: .5;
     cursor: not-allowed;
+}
+
+.secondary {
+    background: #444;
 }
 
 video {
@@ -78,18 +80,29 @@ video {
     max-height: 500px;
 }
 
-#status {
+.status {
     color: #bbb;
     overflow-wrap: anywhere;
 }
 
-.video h3 {
-    margin-top: 0;
-}
+.video h3 { margin-top: 0; }
 
 .empty {
     color: #999;
     padding: 15px 0;
+}
+
+.small {
+    color: #aaa;
+    font-size: 13px;
+}
+
+.hidden { display: none; }
+
+hr {
+    border: 0;
+    border-top: 1px solid #444;
+    margin: 20px 0;
 }
 </style>
 </head>
@@ -100,14 +113,155 @@ video {
 
 <main>
 
-<h2>Subir video</h2>
+<!-- =================================
+     CUENTAS
+================================== -->
 
-<div class="panel">
+<section id="authPanel" class="panel">
+
+    <h2>Bienvenido a Nai-Nai</h2>
+
+    <h3>Iniciar sesión</h3>
+
+    <form id="loginForm">
+        <input
+            id="loginEmail"
+            type="email"
+            placeholder="Correo electrónico"
+            autocomplete="email"
+            required
+        >
+
+        <input
+            id="loginPassword"
+            type="password"
+            placeholder="Contraseña"
+            autocomplete="current-password"
+            required
+        >
+
+        <button type="submit">Iniciar sesión</button>
+    </form>
+
+    <hr>
+
+    <h3>Crear cuenta</h3>
+
+    <form id="registerForm">
+
+        <input
+            id="registerEmail"
+            type="email"
+            placeholder="Correo electrónico"
+            autocomplete="email"
+            required
+        >
+
+        <input
+            id="registerPassword"
+            type="password"
+            placeholder="Contraseña (mínimo 8 caracteres)"
+            autocomplete="new-password"
+            minlength="8"
+            required
+        >
+
+        <input
+            id="registerNai"
+            type="text"
+            placeholder="Nombre de usuario (sin .Nai)"
+            maxlength="20"
+            required
+        >
+
+        <p class="small">
+            Tu nombre será, por ejemplo, Naikin.Nai.
+            Usa de 3 a 20 letras, números o guiones bajos.
+        </p>
+
+        <button type="submit">Crear cuenta</button>
+
+    </form>
+
+    <hr>
+
+    <h3>O utiliza Google</h3>
+
+    <button id="googleButton" type="button">
+        Continuar con Google
+    </button>
+
+    <p id="authStatus" class="status">
+        Puedes ver videos sin registrarte.
+    </p>
+
+</section>
+
+
+<!-- =================================
+     CONFIGURAR PERFIL
+================================== -->
+
+<section id="profileSetup" class="panel hidden">
+
+    <h2>Crear tu perfil .Nai</h2>
+
+    <p>
+        Ya tienes una sesión iniciada.
+        Ahora elige tu nombre único en Nai-Nai.
+    </p>
+
+    <input
+        id="setupNai"
+        type="text"
+        maxlength="20"
+        placeholder="Tu nombre (sin .Nai)"
+    >
+
+    <button id="saveProfile" type="button">
+        Guardar nombre
+    </button>
+
+    <p id="profileStatus" class="status"></p>
+
+</section>
+
+
+<!-- =================================
+     PERFIL ACTIVO
+================================== -->
+
+<section id="accountPanel" class="panel hidden">
+
+    <h2>Tu cuenta</h2>
+
+    <p id="accountName"></p>
+    <p id="accountEmail" class="small"></p>
+
+    <button id="logoutButton" class="secondary" type="button">
+        Cerrar sesión
+    </button>
+
+</section>
+
+
+<!-- =================================
+     SUBIR VIDEOS
+================================== -->
+
+<section id="uploadPanel" class="panel">
+
+    <h2>Subir video</h2>
+
+    <p id="uploadNotice" class="small">
+        Inicia sesión para publicar videos.
+    </p>
 
     <input
         id="file"
         type="file"
         accept="video/*"
+        disabled
     >
 
     <input
@@ -115,21 +269,30 @@ video {
         type="text"
         maxlength="100"
         placeholder="Título del video"
+        disabled
     >
 
     <textarea
         id="description"
         maxlength="1000"
         placeholder="Descripción del video"
+        disabled
     ></textarea>
 
-    <button id="upload" type="button">
+    <button id="upload" type="button" disabled>
         Publicar video
     </button>
 
-    <p id="status">Conectando...</p>
+    <p id="status" class="status">
+        Los visitantes pueden ver videos sin registrarse.
+    </p>
 
-</div>
+</section>
+
+
+<!-- =================================
+     VIDEOS
+================================== -->
 
 <h2>Videos recientes</h2>
 
@@ -139,10 +302,11 @@ video {
 
 </main>
 
+
 <script>
 
 // =====================================
-// 1. CONFIGURACIÓN DE SUPABASE
+// 1. CONFIGURACIÓN
 // =====================================
 
 const SUPABASE_URL = "https://icxjeadofnotafxcpkhz.supabase.co";
@@ -153,30 +317,48 @@ const BUCKET = "videos";
 
 const MAX_SIZE = 50 * 1024 * 1024;
 
+
 // =====================================
-// 2. ELEMENTOS DE LA PÁGINA
+// 2. ELEMENTOS
 // =====================================
+
+const authPanel = document.getElementById("authPanel");
+const profileSetup = document.getElementById("profileSetup");
+const accountPanel = document.getElementById("accountPanel");
+
+const loginForm = document.getElementById("loginForm");
+const registerForm = document.getElementById("registerForm");
+
+const authStatus = document.getElementById("authStatus");
+const profileStatus = document.getElementById("profileStatus");
+const statusText = document.getElementById("status");
 
 const fileInput = document.getElementById("file");
 const titleInput = document.getElementById("title");
 const descriptionInput = document.getElementById("description");
+
 const uploadButton = document.getElementById("upload");
-const statusText = document.getElementById("status");
-const videosContainer = document.getElementById("videos");
+
 
 // =====================================
-// 3. CONEXIÓN CON SUPABASE
+// 3. ESTADO
 // =====================================
 
 let supabaseClient = null;
+let currentUser = null;
+let currentProfile = null;
+
+
+// =====================================
+// 4. INICIAR SUPABASE
+// =====================================
 
 function initialize() {
 
     if (!window.supabase) {
-        statusText.textContent =
+        authStatus.textContent =
             "Error: no se pudo cargar Supabase.";
 
-        uploadButton.disabled = true;
         return false;
     }
 
@@ -185,10 +367,9 @@ function initialize() {
         SUPABASE_KEY.includes("PEGA_AQUI") ||
         !SUPABASE_KEY.trim()
     ) {
-        statusText.textContent =
+        authStatus.textContent =
             "Error: revisa las claves de Supabase.";
 
-        uploadButton.disabled = true;
         return false;
     }
 
@@ -199,32 +380,365 @@ function initialize() {
             SUPABASE_KEY
         );
 
-        statusText.textContent = "Listo para publicar.";
-
-        uploadButton.disabled = false;
-
         return true;
 
     } catch (error) {
 
-        statusText.textContent =
+        authStatus.textContent =
             "Error de conexión: " + error.message;
-
-        uploadButton.disabled = true;
 
         return false;
     }
 }
 
+
 // =====================================
-// 4. FUNCIÓN PARA PUBLICAR VIDEOS
+// 5. MOSTRAR ESTADO DE CUENTA
+// =====================================
+
+function updateAccountUI() {
+
+    const loggedIn = !!currentUser;
+
+    authPanel.classList.toggle("hidden", loggedIn);
+
+    accountPanel.classList.toggle(
+        "hidden",
+        !loggedIn || !currentProfile
+    );
+
+    profileSetup.classList.toggle(
+        "hidden",
+        !loggedIn || !!currentProfile
+    );
+
+    const canPublish = loggedIn && !!currentProfile;
+
+    fileInput.disabled = !canPublish;
+    titleInput.disabled = !canPublish;
+    descriptionInput.disabled = !canPublish;
+    uploadButton.disabled = !canPublish;
+
+    document.getElementById("uploadNotice").textContent =
+        canPublish
+        ? "Estás conectado. Ya puedes publicar videos."
+        : "Inicia sesión y crea tu perfil para publicar videos.";
+
+    if (currentProfile) {
+
+        document.getElementById("accountName").textContent =
+            "Usuario: " + currentProfile.nai_username + ".Nai";
+
+        document.getElementById("accountEmail").textContent =
+            currentUser.email || "";
+    }
+}
+
+
+// =====================================
+// 6. CARGAR PERFIL
+// =====================================
+
+async function loadProfile() {
+
+    if (!currentUser) {
+        currentProfile = null;
+        updateAccountUI();
+        return;
+    }
+
+    currentProfile = null;
+    updateAccountUI();
+
+    try {
+
+        const { data, error } = await supabaseClient
+            .from("profiles")
+            .select("id, nai_username")
+            .eq("id", currentUser.id)
+            .maybeSingle();
+
+        if (error) throw error;
+
+        if (data) {
+            currentProfile = data;
+            updateAccountUI();
+            return;
+        }
+
+        // Si el usuario ya eligió nombre al registrarse,
+        // intentar crear automáticamente su perfil.
+
+        const savedName =
+            currentUser.user_metadata?.nai_username;
+
+        if (savedName) {
+
+            const { data: created, error: createError } =
+                await supabaseClient
+                    .from("profiles")
+                    .insert({
+                        id: currentUser.id,
+                        nai_username: savedName
+                    })
+                    .select("id, nai_username")
+                    .single();
+
+            if (!createError) {
+                currentProfile = created;
+                updateAccountUI();
+                return;
+            }
+        }
+
+        updateAccountUI();
+
+    } catch (error) {
+
+        profileStatus.textContent =
+            "Error al cargar perfil: " + error.message;
+
+        updateAccountUI();
+    }
+}
+
+
+// =====================================
+// 7. CREAR PERFIL
+// =====================================
+
+document.getElementById("saveProfile")
+.addEventListener("click", async function() {
+
+    if (!currentUser) return;
+
+    let username = document
+        .getElementById("setupNai")
+        .value
+        .trim()
+        .toLowerCase();
+
+    username = username.replace(/\.nai$/i, "");
+
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+
+        profileStatus.textContent =
+            "Usa entre 3 y 20 letras, números o guiones bajos.";
+
+        return;
+    }
+
+    const button = document.getElementById("saveProfile");
+
+    button.disabled = true;
+    profileStatus.textContent = "Guardando perfil...";
+
+    try {
+
+        const { data, error } = await supabaseClient
+            .from("profiles")
+            .insert({
+                id: currentUser.id,
+                nai_username: username
+            })
+            .select("id, nai_username")
+            .single();
+
+        if (error) throw error;
+
+        currentProfile = data;
+
+        profileStatus.textContent =
+            "¡Tu perfil está listo!";
+
+        updateAccountUI();
+
+    } catch (error) {
+
+        if (error.code === "23505") {
+            profileStatus.textContent =
+                "Ese nombre .Nai ya está ocupado.";
+        } else {
+            profileStatus.textContent =
+                "Error al crear perfil: " + error.message;
+        }
+
+    } finally {
+
+        button.disabled = false;
+    }
+});
+
+
+// =====================================
+// 8. REGISTRO CON CORREO
+// =====================================
+
+registerForm.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const email = document
+        .getElementById("registerEmail")
+        .value.trim();
+
+    const password = document
+        .getElementById("registerPassword")
+        .value;
+
+    let username = document
+        .getElementById("registerNai")
+        .value.trim()
+        .toLowerCase();
+
+    username = username.replace(/\.nai$/i, "");
+
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+
+        authStatus.textContent =
+            "El nombre .Nai debe tener entre 3 y 20 caracteres.";
+
+        return;
+    }
+
+    authStatus.textContent = "Creando cuenta...";
+
+    try {
+
+        const { data, error } =
+            await supabaseClient.auth.signUp({
+                email: email,
+                password: password,
+                options: {
+                    data: {
+                        nai_username: username
+                    }
+                }
+            });
+
+        if (error) throw error;
+
+        if (data.session) {
+
+            currentUser = data.user;
+            await loadProfile();
+
+            authStatus.textContent =
+                "¡Cuenta creada correctamente!";
+
+        } else {
+
+            authStatus.textContent =
+                "Cuenta creada. Revisa tu correo para confirmar el registro. Después inicia sesión.";
+        }
+
+    } catch (error) {
+
+        authStatus.textContent =
+            "Error al registrarse: " + error.message;
+    }
+});
+
+
+// =====================================
+// 9. INICIAR SESIÓN CON CORREO
+// =====================================
+
+loginForm.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const email = document
+        .getElementById("loginEmail")
+        .value.trim();
+
+    const password = document
+        .getElementById("loginPassword")
+        .value;
+
+    authStatus.textContent = "Iniciando sesión...";
+
+    try {
+
+        const { data, error } =
+            await supabaseClient.auth.signInWithPassword({
+                email: email,
+                password: password
+            });
+
+        if (error) throw error;
+
+        currentUser = data.user;
+
+        await loadProfile();
+
+        authStatus.textContent = "Sesión iniciada.";
+
+    } catch (error) {
+
+        authStatus.textContent =
+            "Error al iniciar sesión: " + error.message;
+    }
+});
+
+
+// =====================================
+// 10. INICIAR SESIÓN CON GOOGLE
+// =====================================
+
+document.getElementById("googleButton")
+.addEventListener("click", async function() {
+
+    authStatus.textContent =
+        "Conectando con Google...";
+
+    try {
+
+        const { error } =
+            await supabaseClient.auth.signInWithOAuth({
+                provider: "google",
+                options: {
+                    redirectTo: window.location.origin +
+                        window.location.pathname
+                }
+            });
+
+        if (error) throw error;
+
+    } catch (error) {
+
+        authStatus.textContent =
+            "Error con Google: " + error.message;
+    }
+});
+
+
+// =====================================
+// 11. CERRAR SESIÓN
+// =====================================
+
+document.getElementById("logoutButton")
+.addEventListener("click", async function() {
+
+    const { error } = await supabaseClient.auth.signOut();
+
+    if (error) {
+        authStatus.textContent =
+            "Error al cerrar sesión: " + error.message;
+    }
+});
+
+
+// =====================================
+// 12. SUBIR VIDEOS
 // =====================================
 
 async function uploadVideo() {
 
-    if (!supabaseClient) {
+    if (!currentUser || !currentProfile) {
+
         statusText.textContent =
-            "Error: Supabase no está conectado.";
+            "Necesitas iniciar sesión y crear tu perfil.";
 
         return;
     }
@@ -233,36 +747,20 @@ async function uploadVideo() {
     const title = titleInput.value.trim();
     const description = descriptionInput.value.trim();
 
-    // Comprobar archivo
-
     if (!file) {
-        statusText.textContent =
-            "Selecciona un video primero.";
-
+        statusText.textContent = "Selecciona un video.";
         return;
     }
-
-    // Comprobar título
 
     if (!title) {
-        statusText.textContent =
-            "Escribe un título para el video.";
-
-        titleInput.focus();
-
+        statusText.textContent = "Escribe un título.";
         return;
     }
-
-    // Comprobar tipo de archivo
 
     if (!file.type.startsWith("video/")) {
-        statusText.textContent =
-            "El archivo seleccionado no parece ser un video.";
-
+        statusText.textContent = "El archivo no es un video.";
         return;
     }
-
-    // Comprobar tamaño
 
     if (file.size > MAX_SIZE) {
         statusText.textContent =
@@ -271,68 +769,47 @@ async function uploadVideo() {
         return;
     }
 
-    // Crear nombre único
-
     const extension =
         file.name.split(".").pop().toLowerCase();
 
     const uniqueName =
-        (crypto.randomUUID
-            ? crypto.randomUUID()
-            : Date.now() + "_" + Math.random().toString(36).slice(2)
-        ) + "." + extension;
+        crypto.randomUUID() + "." + extension;
+
+    // Cada usuario tendrá su propia carpeta.
+
+    const storagePath =
+        currentUser.id + "/" + uniqueName;
 
     uploadButton.disabled = true;
     uploadButton.textContent = "Publicando...";
 
-    let uploadedPath = null;
+    let uploaded = false;
 
     try {
 
-        // PASO A: SUBIR EL VIDEO
+        statusText.textContent = "Subiendo video...";
 
-        statusText.textContent =
-            "1/3 Subiendo video...";
-
-        const { data: uploadData, error: uploadError } =
+        const { error: uploadError } =
             await supabaseClient.storage
                 .from(BUCKET)
-                .upload(uniqueName, file, {
+                .upload(storagePath, file, {
                     contentType: file.type,
                     upsert: false
                 });
 
-        if (uploadError) {
-            throw new Error(
-                "Error al subir el archivo: " +
-                uploadError.message
-            );
-        }
+        if (uploadError) throw uploadError;
 
-        uploadedPath = uploadData.path;
-
-        // PASO B: OBTENER URL PÚBLICA
-
-        statusText.textContent =
-            "2/3 Preparando video...";
+        uploaded = true;
 
         const { data: urlData } =
             supabaseClient.storage
                 .from(BUCKET)
-                .getPublicUrl(uploadedPath);
-
-        if (!urlData || !urlData.publicUrl) {
-            throw new Error(
-                "No se pudo obtener la dirección del video."
-            );
-        }
+                .getPublicUrl(storagePath);
 
         const videoUrl = urlData.publicUrl;
 
-        // PASO C: GUARDAR PUBLICACIÓN
-
         statusText.textContent =
-            "3/3 Registrando publicación...";
+            "Registrando publicación...";
 
         const { error: dbError } =
             await supabaseClient
@@ -340,18 +817,12 @@ async function uploadVideo() {
                 .insert({
                     title: title,
                     description: description,
-                    storage_path: uploadedPath,
-                    video_url: videoUrl
+                    storage_path: storagePath,
+                    video_url: videoUrl,
+                    user_id: currentUser.id
                 });
 
-        if (dbError) {
-            throw new Error(
-                "El archivo se subió, pero no se pudo publicar: " +
-                dbError.message
-            );
-        }
-
-        // PUBLICACIÓN EXITOSA
+        if (dbError) throw dbError;
 
         statusText.textContent =
             "¡Video publicado correctamente!";
@@ -365,22 +836,13 @@ async function uploadVideo() {
     } catch (error) {
 
         statusText.textContent =
-            error.message || "Ocurrió un error inesperado.";
+            "Error al publicar: " + error.message;
 
-        // Si el archivo se subió pero falló
-        // el registro, intentar eliminarlo.
+        if (uploaded) {
 
-        if (uploadedPath) {
-
-            const { error: removeError } =
-                await supabaseClient.storage
-                    .from(BUCKET)
-                    .remove([uploadedPath]);
-
-            if (removeError) {
-                statusText.textContent +=
-                    " Además, no se pudo eliminar el archivo temporal.";
-            }
+            await supabaseClient.storage
+                .from(BUCKET)
+                .remove([storagePath]);
         }
 
     } finally {
@@ -391,16 +853,16 @@ async function uploadVideo() {
     }
 }
 
+uploadButton.addEventListener("click", uploadVideo);
+
+
 // =====================================
-// 5. MOSTRAR VIDEOS PUBLICADOS
+// 13. MOSTRAR VIDEOS
 // =====================================
 
 async function showVideos() {
 
-    if (!supabaseClient) return;
-
-    videosContainer.textContent =
-        "Cargando videos...";
+    videosContainer.textContent = "Cargando videos...";
 
     try {
 
@@ -414,9 +876,7 @@ async function showVideos() {
                     ascending: false
                 });
 
-        if (error) {
-            throw error;
-        }
+        if (error) throw error;
 
         videosContainer.innerHTML = "";
 
@@ -463,29 +923,55 @@ async function showVideos() {
     } catch (error) {
 
         videosContainer.textContent =
-            "Error al cargar publicaciones: " +
-            error.message;
-
+            "Error al cargar videos: " + error.message;
     }
 }
 
-// =====================================
-// 6. CONECTAR EL BOTÓN CORRECTAMENTE
-// =====================================
 
-uploadButton.addEventListener("click", function() {
-    uploadVideo();
-});
 
 // =====================================
-// 7. INICIAR NAI-NAI
+// 14. INICIAR NAI-NAI Y ESCUCHAR SESIONES
 // =====================================
 
-if (initialize()) {
-    showVideos();
+const videosContainer = document.getElementById("videos");
+
+async function startApp() {
+
+    if (!initialize()) return;
+
+    supabaseClient.auth.onAuthStateChange(
+        (event, session) => {
+
+            currentUser = session?.user || null;
+            currentProfile = null;
+
+            updateAccountUI();
+
+            setTimeout(async () => {
+                if (currentUser) {
+                    await loadProfile();
+                }
+            }, 0);
+        }
+    );
+
+    const { data, error } =
+        await supabaseClient.auth.getSession();
+
+    if (error) {
+        authStatus.textContent =
+            "Error al recuperar sesión: " + error.message;
+    }
+
+    currentUser = data?.session?.user || null;
+
+    updateAccountUI();
+
+    if (currentUser) {
+        await loadProfile();
+    }
+
+    await showVideos();
 }
 
-</script>
-
-</body>
-</html>
+startApp();
