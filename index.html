@@ -408,8 +408,7 @@ async function showVideos() {
 // 6. CONECTAR EL BOTÓN
 // =================================
 
-uploadButton.addEventListener(
-    "click",
+document.getElementById("upload").onclick = uploadVideo;
     uploadVideo
     console.log("Evento del botón conectado");
 );
