@@ -104,32 +104,30 @@ video {
 
 <div class="panel">
 
-<input
-    id="file"
-    type="file"
-    accept="video/*"
->
+    <input
+        id="file"
+        type="file"
+        accept="video/*"
+    >
 
-<input
-    id="title"
-    type="text"
-    maxlength="100"
-    placeholder="Título del video"
->
+    <input
+        id="title"
+        type="text"
+        maxlength="100"
+        placeholder="Título del video"
+    >
 
-<textarea
-    id="description"
-    maxlength="1000"
-    placeholder="Descripción del video"
-></textarea>
+    <textarea
+        id="description"
+        maxlength="1000"
+        placeholder="Descripción del video"
+    ></textarea>
 
-<button id="upload" onclick=
-    Publicar video
-</button>
-    Publicar video
-</button>
+    <button id="upload" type="button">
+        Publicar video
+    </button>
 
-<p id="status">Listo para publicar.</p>
+    <p id="status">Conectando...</p>
 
 </div>
 
@@ -143,9 +141,9 @@ video {
 
 <script>
 
-// =================================
+// =====================================
 // 1. CONFIGURACIÓN DE SUPABASE
-// =================================
+// =====================================
 
 const SUPABASE_URL = "https://icxjeadofnotafxcpkhz.supabase.co/rest/v1/";
 
@@ -153,9 +151,11 @@ const SUPABASE_KEY = "sb_publishable_3H89NpZFdz1q9IDWZ0KtDQ_IX8F7xvn";
 
 const BUCKET = "videos";
 
-// =================================
+const MAX_SIZE = 50 * 1024 * 1024;
+
+// =====================================
 // 2. ELEMENTOS DE LA PÁGINA
-// =================================
+// =====================================
 
 const fileInput = document.getElementById("file");
 const titleInput = document.getElementById("title");
@@ -164,36 +164,44 @@ const uploadButton = document.getElementById("upload");
 const statusText = document.getElementById("status");
 const videosContainer = document.getElementById("videos");
 
-// =================================
-// 3. INICIAR SUPABASE
-// =================================
+// =====================================
+// 3. CONEXIÓN CON SUPABASE
+// =====================================
 
-let supabase = null;
+let supabaseClient = null;
 
 function initialize() {
 
     if (!window.supabase) {
         statusText.textContent =
-            "Error: no se pudo cargar la biblioteca de Supabase.";
+            "Error: no se pudo cargar Supabase.";
+
         uploadButton.disabled = true;
         return false;
     }
 
     if (
         !SUPABASE_URL.startsWith("https://") ||
+        SUPABASE_KEY.includes("PEGA_AQUI") ||
         !SUPABASE_KEY.trim()
     ) {
         statusText.textContent =
-            "Error: faltan las claves de conexión.";
+            "Error: revisa las claves de Supabase.";
+
         uploadButton.disabled = true;
         return false;
     }
 
     try {
-        supabase = window.supabase.createClient(
+
+        supabaseClient = window.supabase.createClient(
             SUPABASE_URL,
             SUPABASE_KEY
         );
+
+        statusText.textContent = "Listo para publicar.";
+
+        uploadButton.disabled = false;
 
         return true;
 
@@ -203,19 +211,21 @@ function initialize() {
             "Error de conexión: " + error.message;
 
         uploadButton.disabled = true;
+
         return false;
     }
 }
 
-// =================================
-// 4. SUBIR Y PUBLICAR VIDEOS
-// =================================
+// =====================================
+// 4. FUNCIÓN PARA PUBLICAR VIDEOS
+// =====================================
 
 async function uploadVideo() {
-alert("La función de publicar sí se ejecutó");
-    if (!supabase) {
+
+    if (!supabaseClient) {
         statusText.textContent =
-            "Supabase no está conectado.";
+            "Error: Supabase no está conectado.";
+
         return;
     }
 
@@ -223,95 +233,125 @@ alert("La función de publicar sí se ejecutó");
     const title = titleInput.value.trim();
     const description = descriptionInput.value.trim();
 
+    // Comprobar archivo
+
     if (!file) {
         statusText.textContent =
-            "Selecciona un video.";
+            "Selecciona un video primero.";
+
         return;
     }
+
+    // Comprobar título
 
     if (!title) {
         statusText.textContent =
-            "Escribe un título.";
+            "Escribe un título para el video.";
+
+        titleInput.focus();
+
         return;
     }
+
+    // Comprobar tipo de archivo
 
     if (!file.type.startsWith("video/")) {
         statusText.textContent =
-            "El archivo seleccionado no es un video.";
+            "El archivo seleccionado no parece ser un video.";
+
         return;
     }
 
-    if (file.size > 50 * 1024 * 1024) {
+    // Comprobar tamaño
+
+    if (file.size > MAX_SIZE) {
         statusText.textContent =
             "El video supera el límite de 50 MB.";
+
         return;
     }
+
+    // Crear nombre único
 
     const extension =
         file.name.split(".").pop().toLowerCase();
 
-    const safeName =
-        crypto.randomUUID() + "." + extension;
+    const uniqueName =
+        (crypto.randomUUID
+            ? crypto.randomUUID()
+            : Date.now() + "_" + Math.random().toString(36).slice(2)
+        ) + "." + extension;
 
     uploadButton.disabled = true;
+    uploadButton.textContent = "Publicando...";
+
+    let uploadedPath = null;
 
     try {
 
-        // SUBIR ARCHIVO A STORAGE
+        // PASO A: SUBIR EL VIDEO
 
         statusText.textContent =
-            "Subiendo video a Supabase...";
+            "1/3 Subiendo video...";
 
-        const { error: uploadError } =
-            await supabase.storage
+        const { data: uploadData, error: uploadError } =
+            await supabaseClient.storage
                 .from(BUCKET)
-                .upload(safeName, file, {
+                .upload(uniqueName, file, {
                     contentType: file.type,
                     upsert: false
                 });
 
         if (uploadError) {
             throw new Error(
-                "Error al subir: " + uploadError.message
+                "Error al subir el archivo: " +
+                uploadError.message
             );
         }
 
-        // OBTENER DIRECCIÓN DEL VIDEO
+        uploadedPath = uploadData.path;
+
+        // PASO B: OBTENER URL PÚBLICA
+
+        statusText.textContent =
+            "2/3 Preparando video...";
 
         const { data: urlData } =
-            supabase.storage
+            supabaseClient.storage
                 .from(BUCKET)
-                .getPublicUrl(safeName);
+                .getPublicUrl(uploadedPath);
+
+        if (!urlData || !urlData.publicUrl) {
+            throw new Error(
+                "No se pudo obtener la dirección del video."
+            );
+        }
 
         const videoUrl = urlData.publicUrl;
 
-        // REGISTRAR PUBLICACIÓN EN LA BASE DE DATOS
+        // PASO C: GUARDAR PUBLICACIÓN
 
         statusText.textContent =
-            "Registrando publicación...";
+            "3/3 Registrando publicación...";
 
         const { error: dbError } =
-            await supabase
+            await supabaseClient
                 .from("videos")
                 .insert({
                     title: title,
                     description: description,
-                    storage_path: safeName,
+                    storage_path: uploadedPath,
                     video_url: videoUrl
                 });
 
         if (dbError) {
-
-            // Intentar borrar el archivo si falló el registro
-
-            await supabase.storage
-                .from(BUCKET)
-                .remove([safeName]);
-
             throw new Error(
-                "Error al publicar: " + dbError.message
+                "El archivo se subió, pero no se pudo publicar: " +
+                dbError.message
             );
         }
+
+        // PUBLICACIÓN EXITOSA
 
         statusText.textContent =
             "¡Video publicado correctamente!";
@@ -327,20 +367,37 @@ alert("La función de publicar sí se ejecutó");
         statusText.textContent =
             error.message || "Ocurrió un error inesperado.";
 
+        // Si el archivo se subió pero falló
+        // el registro, intentar eliminarlo.
+
+        if (uploadedPath) {
+
+            const { error: removeError } =
+                await supabaseClient.storage
+                    .from(BUCKET)
+                    .remove([uploadedPath]);
+
+            if (removeError) {
+                statusText.textContent +=
+                    " Además, no se pudo eliminar el archivo temporal.";
+            }
+        }
+
     } finally {
 
         uploadButton.disabled = false;
+        uploadButton.textContent = "Publicar video";
 
     }
 }
 
-// =================================
+// =====================================
 // 5. MOSTRAR VIDEOS PUBLICADOS
-// =================================
+// =====================================
 
 async function showVideos() {
 
-    if (!supabase) return;
+    if (!supabaseClient) return;
 
     videosContainer.textContent =
         "Cargando videos...";
@@ -348,9 +405,11 @@ async function showVideos() {
     try {
 
         const { data: videos, error } =
-            await supabase
+            await supabaseClient
                 .from("videos")
-                .select("id, title, description, video_url, created_at")
+                .select(
+                    "id, title, description, video_url, created_at"
+                )
                 .order("created_at", {
                     ascending: false
                 });
@@ -363,8 +422,13 @@ async function showVideos() {
 
         if (!videos || videos.length === 0) {
 
-            videosContainer.innerHTML =
-                '<p class="empty">Todavía no hay videos publicados.</p>';
+            const empty = document.createElement("p");
+
+            empty.className = "empty";
+            empty.textContent =
+                "Todavía no hay videos publicados.";
+
+            videosContainer.appendChild(empty);
 
             return;
         }
@@ -399,23 +463,23 @@ async function showVideos() {
     } catch (error) {
 
         videosContainer.textContent =
-            "Error al cargar publicaciones: " + error.message;
+            "Error al cargar publicaciones: " +
+            error.message;
 
     }
 }
 
-// =================================
-// 6. CONECTAR EL BOTÓN
-// =================================
+// =====================================
+// 6. CONECTAR EL BOTÓN CORRECTAMENTE
+// =====================================
 
-document.getElementById("upload").onclick = uploadVideo;
-    uploadVideo
-    console.log("Evento del botón conectado");
-);
+uploadButton.addEventListener("click", function() {
+    uploadVideo();
+});
 
-// =================================
-// 7. INICIAR LA PÁGINA
-// =================================
+// =====================================
+// 7. INICIAR NAI-NAI
+// =====================================
 
 if (initialize()) {
     showVideos();
