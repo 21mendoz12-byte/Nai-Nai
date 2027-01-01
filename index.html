@@ -1,1365 +1,605 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nai-Nai</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
-* {
-    box-sizing: border-box;
-}
-
+* { box-sizing: border-box; }
 :root {
-    --background: #080D20;
-    --surface: #111A35;
-    --surface-light: #172442;
-    --border: #263B62;
-    --cyan: #00E5FF;
-    --blue: #176BFF;
-    --text: #EAF9FF;
-    --muted: #91A9C5;
+  --background:#080D20; --surface:#111A35; --surface-light:#172442;
+  --border:#263B62; --cyan:#00E5FF; --blue:#176BFF;
+  --text:#EAF9FF; --muted:#91A9C5;
 }
-
-html {
-    scroll-behavior: smooth;
-}
-
+html { scroll-behavior:smooth; }
 body {
-    margin: 0;
-    min-height: 100vh;
-    font-family: Arial, sans-serif;
-    color: var(--text);
-    background:
-        radial-gradient(ellipse at top, #142957 0%, transparent 45%),
-        var(--background);
+  margin:0; min-height:100vh; font-family:Arial,sans-serif; color:var(--text);
+  background:radial-gradient(ellipse at top,#142957 0%,transparent 45%),var(--background);
 }
-
 header {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 15px;
-    padding: 14px 6%;
-    background: rgba(8, 13, 32, 0.94);
-    border-bottom: 1px solid var(--border);
-    backdrop-filter: blur(12px);
+  position:sticky; top:0; z-index:10; display:flex; align-items:center;
+  justify-content:space-between; flex-wrap:wrap; gap:15px; padding:14px 6%;
+  background:rgba(8,13,32,.94); border-bottom:1px solid var(--border);
+  backdrop-filter:blur(12px);
 }
-
-.brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--text);
-    font-size: 21px;
-    font-weight: 900;
-    text-decoration: none;
-    letter-spacing: 1px;
-}
-
-.brand span {
-    color: var(--cyan);
-}
-
-.brand-mark {
-    width: 38px;
-    height: 38px;
-    display: grid;
-    place-items: center;
-    border-radius: 11px;
-    color: white;
-    font-size: 25px;
-    font-weight: 900;
-    background: linear-gradient(135deg, var(--cyan), var(--blue));
-    box-shadow: 0 0 18px rgba(0, 229, 255, 0.3);
-}
-
-.nav {
-    display: flex;
-    gap: 18px;
-    flex-wrap: wrap;
-}
-
-.nav a {
-    color: var(--muted);
-    text-decoration: none;
-    font-size: 14px;
-    transition: 0.2s;
-}
-
-.nav a:hover {
-    color: var(--cyan);
-}
-
-main {
-    width: min(1050px, 92%);
-    margin: auto;
-    padding-bottom: 60px;
-}
-
-.hero {
-    padding: 55px 10px 35px;
-    text-align: center;
-}
-
-.hero h1 {
-    font-size: clamp(30px, 6vw, 48px);
-    margin-bottom: 12px;
-}
-
-.hero h1 span {
-    color: var(--cyan);
-    text-shadow: 0 0 20px rgba(0, 229, 255, 0.3);
-}
-
-.hero p {
-    color: var(--muted);
-    line-height: 1.6;
-}
-
-.panel {
-    padding: 25px;
-    margin: 22px 0;
-    background: rgba(17, 26, 53, 0.9);
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.15);
-}
-
-.panel h2 {
-    margin-top: 0;
-}
-
-.auth-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 25px;
-}
-
-.auth-column {
-    min-width: 0;
-}
-
-h2, h3 {
-    color: var(--text);
-}
-
-input, textarea {
-    display: block;
-    width: 100%;
-    margin: 12px 0;
-    padding: 13px 14px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    outline: none;
-    background: #0B142B;
-    color: var(--text);
-    font-size: 15px;
-}
-
-input:focus, textarea:focus {
-    border-color: var(--cyan);
-    box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.1);
-}
-
-input::placeholder, textarea::placeholder {
-    color: #7185A5;
-}
-
-textarea {
-    min-height: 110px;
-    resize: vertical;
-}
-
-button {
-    padding: 12px 19px;
-    border: none;
-    border-radius: 10px;
-    background: linear-gradient(110deg, var(--blue), #008DCC);
-    color: white;
-    font-weight: bold;
-    font-size: 14px;
-    cursor: pointer;
-    transition: 0.2s;
-}
-
-button:hover {
-    filter: brightness(1.2);
-    box-shadow: 0 0 16px rgba(0, 229, 255, 0.2);
-}
-
-button:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-button.secondary {
-    background: var(--surface-light);
-    border: 1px solid var(--border);
-}
-
-hr {
-    border: 0;
-    border-top: 1px solid var(--border);
-    margin: 25px 0;
-}
-
-#authStatus, #profileStatus, #status {
-    color: var(--muted);
-    line-height: 1.5;
-}
-
-.profile-name {
-    color: var(--cyan);
-    font-size: 22px;
-    font-weight: bold;
-}
-
-.section-heading {
-    margin: 40px 0 20px;
-    padding-left: 12px;
-    border-left: 4px solid var(--cyan);
-}
-
-#videos {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 20px;
-}
-
-.video {
-    min-width: 0;
-    padding: 15px;
-    overflow: hidden;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 15px;
-    transition: 0.2s;
-}
-
-.video:hover {
-    border-color: var(--cyan);
-    transform: translateY(-2px);
-}
-
-.video h3 {
-    overflow-wrap: anywhere;
-    margin-top: 0;
-}
-
-.video p {
-    color: var(--muted);
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-}
-
-.video video {
-    display: block;
-    width: 100%;
-    max-height: 380px;
-    margin-top: 12px;
-    border-radius: 10px;
-    background: #000;
-}
-
-.empty {
-    color: var(--muted);
-}
-
-.hidden {
-    display: none !important;
-}
-
-@media (max-width: 650px) {
-    header {
-        justify-content: center;
-    }
-
-    .nav {
-        justify-content: center;
-        gap: 13px;
-    }
-
-    .auth-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .panel {
-        padding: 18px;
-    }
+.brand { display:flex; align-items:center; gap:10px; color:var(--text); font-size:21px;
+  font-weight:900; text-decoration:none; letter-spacing:1px; }
+.brand span { color:var(--cyan); }
+.brand-mark { width:38px; height:38px; display:grid; place-items:center; border-radius:11px;
+  color:white; font-size:25px; font-weight:900;
+  background:linear-gradient(135deg,var(--cyan),var(--blue));
+  box-shadow:0 0 18px rgba(0,229,255,.3); }
+.nav { display:flex; gap:18px; flex-wrap:wrap; }
+.nav a { color:var(--muted); text-decoration:none; font-size:14px; }
+.nav a:hover { color:var(--cyan); }
+main { width:min(1050px,92%); margin:auto; padding-bottom:60px; }
+.hero { padding:55px 10px 35px; text-align:center; }
+.hero h1 { font-size:clamp(30px,6vw,48px); margin-bottom:12px; }
+.hero h1 span { color:var(--cyan); text-shadow:0 0 20px rgba(0,229,255,.3); }
+.hero p { color:var(--muted); line-height:1.6; }
+.panel { padding:25px; margin:22px 0; background:rgba(17,26,53,.9);
+  border:1px solid var(--border); border-radius:18px;
+  box-shadow:0 10px 35px rgba(0,0,0,.15); }
+.panel h2 { margin-top:0; }
+.auth-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:25px; }
+.auth-column { min-width:0; }
+h2,h3 { color:var(--text); }
+input,textarea { display:block; width:100%; margin:12px 0; padding:13px 14px;
+  border:1px solid var(--border); border-radius:10px; outline:none;
+  background:#0B142B; color:var(--text); font-size:15px; }
+input:focus,textarea:focus { border-color:var(--cyan); box-shadow:0 0 0 2px rgba(0,229,255,.1); }
+input::placeholder,textarea::placeholder { color:#7185A5; }
+textarea { min-height:110px; resize:vertical; }
+button { padding:12px 19px; border:0; border-radius:10px;
+  background:linear-gradient(110deg,var(--blue),#008DCC); color:white;
+  font-weight:bold; font-size:14px; cursor:pointer; transition:.2s; }
+button:hover { filter:brightness(1.2); box-shadow:0 0 16px rgba(0,229,255,.2); }
+button:disabled { opacity:.6; cursor:not-allowed; }
+button.secondary { background:var(--surface-light); border:1px solid var(--border); }
+hr { border:0; border-top:1px solid var(--border); margin:25px 0; }
+#authStatus,#profileStatus,#status { color:var(--muted); line-height:1.5; overflow-wrap:anywhere; }
+.profile-name { color:var(--cyan); font-size:22px; font-weight:bold; }
+.section-heading { margin:40px 0 20px; padding-left:12px; border-left:4px solid var(--cyan); }
+#videos { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:20px; }
+.video { min-width:0; padding:15px; overflow:hidden; background:var(--surface);
+  border:1px solid var(--border); border-radius:15px; transition:.2s; }
+.video:hover { border-color:var(--cyan); transform:translateY(-2px); }
+.video h3 { overflow-wrap:anywhere; margin-top:0; }
+.video p { color:var(--muted); line-height:1.5; overflow-wrap:anywhere; white-space:pre-wrap; }
+.video-author { color:var(--cyan)!important; font-size:13px; }
+.video-date { font-size:12px; color:var(--muted); }
+.video video { display:block; width:100%; max-height:380px; margin-top:12px; border-radius:10px; background:#000; }
+.empty { color:var(--muted); grid-column:1/-1; }
+.hidden { display:none!important; }
+@media(max-width:650px) {
+  header { justify-content:center; }
+  .nav { justify-content:center; gap:13px; }
+  .auth-grid { grid-template-columns:1fr; }
+  .panel { padding:18px; }
 }
 </style>
 </head>
-
 <body>
-
 <header>
-    <a href="#" class="brand">
-        <div class="brand-mark">N</div>
-        NAI-<span>NAI</span>
-    </a>
-
-    <nav class="nav">
-        <a href="#">Inicio</a>
-        <a href="#videosSection">Videos</a>
-        <a href="#uploadPanel">Publicar</a>
-        <a href="#profilePanel">Mi perfil</a>
-    </nav>
+  <a href="#" class="brand"><div class="brand-mark">N</div> NAI-<span>NAI</span></a>
+  <nav class="nav">
+    <a href="#">Inicio</a><a href="#videosSection">Videos</a>
+    <a href="#uploadPanel">Publicar</a><a href="#profilePanel">Mi perfil</a>
+  </nav>
 </header>
-
 <main>
+  <section class="hero">
+    <h1>Bienvenido a <span>Nai-Nai.</span></h1>
+    <p>Descubre videos, conoce creadores y forma parte de una comunidad.</p>
+  </section>
 
-    <section class="hero">
-        <h1>Bienvenido a <span>Nai-Nai.</span></h1>
-        <p>
-            Descubre videos, conoce creadores
-            y forma parte de una comunidad.
-        </p>
-    </section>
+  <section id="authPanel" class="panel">
+    <h2>Bienvenido a Nai-Nai</h2>
+    <div class="auth-grid">
+      <div class="auth-column">
+        <h3>Iniciar sesión</h3>
+        <input id="loginEmail" type="email" autocomplete="email" placeholder="Correo electrónico">
+        <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Contraseña">
+        <button id="loginButton" type="button">Iniciar sesión</button>
+      </div>
+      <div class="auth-column">
+        <h3>Crear cuenta</h3>
+        <input id="signupUsername" type="text" maxlength="20" autocomplete="username" placeholder="Nombre de usuario (sin .Nai)">
+        <input id="signupEmail" type="email" autocomplete="email" placeholder="Correo electrónico">
+        <input id="signupPassword" type="password" autocomplete="new-password" placeholder="Contraseña">
+        <button id="signupButton" type="button">Registrarme</button>
+      </div>
+    </div>
+    <hr>
+    <h3>También puedes utilizar Google</h3>
+    <button id="googleButton" class="secondary" type="button">Continuar con Google</button>
+    <p id="authStatus">Puedes ver videos sin registrarte.</p>
+  </section>
 
-    <!-- CUENTAS -->
+  <section id="profilePanel" class="panel hidden">
+    <h2>Mi perfil</h2>
+    <p class="profile-name" id="profileName"></p>
+    <p id="profileEmail"></p>
+    <input id="newUsername" type="text" maxlength="20" autocomplete="username" placeholder="Tu nombre de usuario">
+    <button id="saveProfileButton" type="button">Crear perfil .Nai</button>
+    <p id="profileStatus"></p>
+    <button id="logoutButton" class="secondary" type="button">Cerrar sesión</button>
+  </section>
 
-    <section id="authPanel" class="panel">
+  <section id="uploadPanel" class="panel hidden">
+    <h2>Publicar un video</h2>
+    <input id="file" type="file" accept="video/*">
+    <input id="title" type="text" maxlength="100" placeholder="Título del video">
+    <textarea id="description" maxlength="1000" placeholder="Cuéntanos de qué trata tu video..."></textarea>
+    <button id="upload" type="button">Publicar video</button>
+    <p id="status">Listo para publicar.</p>
+  </section>
 
-        <h2>Bienvenido a Nai-Nai</h2>
-
-        <div class="auth-grid">
-
-            <div class="auth-column">
-                <h3>Iniciar sesión</h3>
-
-                <input id="loginEmail" type="email"
-                    placeholder="Correo electrónico">
-
-                <input id="loginPassword" type="password"
-                    placeholder="Contraseña">
-
-                <button id="loginButton">
-                    Iniciar sesión
-                </button>
-            </div>
-
-            <div class="auth-column">
-                <h3>Crear cuenta</h3>
-
-                <input id="signupUsername" type="text"
-                    maxlength="20"
-                    placeholder="Nombre de usuario (sin .Nai)">
-
-                <input id="signupEmail" type="email"
-                    placeholder="Correo electrónico">
-
-                <input id="signupPassword" type="password"
-                    placeholder="Contraseña">
-
-                <button id="signupButton">
-                    Registrarme
-                </button>
-            </div>
-
-        </div>
-
-        <hr>
-
-        <h3>También puedes utilizar Google</h3>
-
-        <button id="googleButton" class="secondary">
-            Continuar con Google
-        </button>
-
-        <p id="authStatus">
-            Puedes ver videos sin registrarte.
-        </p>
-
-    </section>
-
-    <!-- PERFIL -->
-
-    <section id="profilePanel" class="panel hidden">
-
-        <h2>Mi perfil</h2>
-
-        <p class="profile-name" id="profileName"></p>
-        <p id="profileEmail"></p>
-
-        <input id="newUsername" type="text"
-            maxlength="20"
-            placeholder="Tu nombre de usuario">
-
-        <button id="saveProfileButton">
-            Crear perfil .Nai
-        </button>
-
-        <p id="profileStatus"></p>
-
-        <button id="logoutButton" class="secondary">
-            Cerrar sesión
-        </button>
-
-    </section>
-
-    <!-- PUBLICAR VIDEOS -->
-
-    <section id="uploadPanel" class="panel hidden">
-
-        <h2>Publicar un video</h2>
-
-        <input id="file" type="file" accept="video/*">
-
-        <input id="title" type="text"
-            maxlength="100"
-            placeholder="Título del video">
-
-        <textarea id="description"
-            maxlength="1000"
-            placeholder="Cuéntanos de qué trata tu video..."></textarea>
-
-        <button id="upload">
-            Publicar video
-        </button>
-
-        <p id="status">Listo para publicar.</p>
-
-    </section>
-
-    <!-- VIDEOS -->
-
-    <section id="videosSection">
-
-        <h2 class="section-heading">
-            Videos recientes
-        </h2>
-
-        <div id="videos">
-            <p class="empty">Cargando videos...</p>
-        </div>
-
-    </section>
-
+  <section id="videosSection">
+    <h2 class="section-heading">Videos recientes</h2>
+    <div id="videos"><p class="empty">Cargando videos...</p></div>
+  </section>
 </main>
 
 <script>
+"use strict";
 
-// =====================================
-// 1. CONFIGURACIÓN
-// =====================================
-
-const SUPABASE_URL =
-    "https://icxjeadofnotafxcpkhz.supabase.co";
-
-const SUPABASE_KEY =
-    "sb_publishable_3H89NpZFdz1q9IDWZ0KtDQ_IX8F7xvn";
-
+// 1. CONFIGURACIÓN: coloca aquí tus datos públicos de Supabase.
+const SUPABASE_URL = "PEGA_AQUI_TU_PROJECT_URL";
+const SUPABASE_KEY = "PEGA_AQUI_TU_PUBLISHABLE_KEY";
 const BUCKET = "videos";
 const MAX_SIZE = 50 * 1024 * 1024;
 
-// =====================================
 // 2. ELEMENTOS
-// =====================================
+const $ = id => document.getElementById(id);
+const authPanel = $("authPanel");
+const profilePanel = $("profilePanel");
+const uploadPanel = $("uploadPanel");
+const authStatus = $("authStatus");
+const profileStatus = $("profileStatus");
+const statusText = $("status");
+const videosContainer = $("videos");
+const loginEmail = $("loginEmail");
+const loginPassword = $("loginPassword");
+const signupUsername = $("signupUsername");
+const signupEmail = $("signupEmail");
+const signupPassword = $("signupPassword");
+const newUsername = $("newUsername");
+const fileInput = $("file");
+const titleInput = $("title");
+const descriptionInput = $("description");
+const uploadButton = $("upload");
 
-const authPanel = document.getElementById("authPanel");
-const profilePanel = document.getElementById("profilePanel");
-const uploadPanel = document.getElementById("uploadPanel");
-
-const authStatus = document.getElementById("authStatus");
-const profileStatus = document.getElementById("profileStatus");
-const statusText = document.getElementById("status");
-
-const videosContainer = document.getElementById("videos");
-
-const loginEmail = document.getElementById("loginEmail");
-const loginPassword = document.getElementById("loginPassword");
-
-const signupUsername = document.getElementById("signupUsername");
-const signupEmail = document.getElementById("signupEmail");
-const signupPassword = document.getElementById("signupPassword");
-
-const newUsername = document.getElementById("newUsername");
-
-const fileInput = document.getElementById("file");
-const titleInput = document.getElementById("title");
-const descriptionInput = document.getElementById("description");
-
-// =====================================
-// 3. INICIAR SUPABASE
-// =====================================
-
+// 3. ESTADO
 let supabaseClient = null;
 let currentUser = null;
 let currentProfile = null;
+let accountRequest = 0;
+let videosRequest = 0;
 
+// 4. INICIAR SUPABASE
 function initialize() {
-
-    if (!window.supabase) {
-        authStatus.textContent =
-            "No se pudo cargar Supabase.";
-        return false;
-    }
-
-    if (
-        !SUPABASE_URL.startsWith("https://") ||
-        !SUPABASE_KEY.trim()
-    ) {
-        authStatus.textContent =
-            "Faltan las claves de Supabase.";
-        return false;
-    }
-
-    try {
-        supabaseClient = window.supabase.createClient(
-            SUPABASE_URL,
-            SUPABASE_KEY
-        );
-
-        return true;
-
-    } catch (error) {
-        authStatus.textContent = error.message;
-        return false;
-    }
+  if (!window.supabase) {
+    authStatus.textContent = "No se pudo cargar la biblioteca de Supabase.";
+    return false;
+  }
+  if (!SUPABASE_URL.startsWith("https://") ||
+      !SUPABASE_KEY.trim() ||
+      SUPABASE_URL.includes("PEGA_AQUI")) {
+    authStatus.textContent = "Debes colocar tu URL y tu Publishable Key de Supabase.";
+    return false;
+  }
+  try {
+    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    return true;
+  } catch (error) {
+    authStatus.textContent = "Error al iniciar Supabase: " + error.message;
+    return false;
+  }
 }
 
-// =====================================
-// 4. VALIDAR NOMBRE .NAI
-// =====================================
-
+// 5. VALIDAR NOMBRE .NAI
 function validUsername(name) {
-    return /^[a-zA-Z0-9_]{3,20}$/.test(name);
+  return /^[a-zA-Z0-9_]{3,20}$/.test(name);
 }
 
-// =====================================
-// 5. ACTUALIZAR INTERFAZ DE CUENTA
-// =====================================
-
+// 6. ACTUALIZAR CUENTA
 async function refreshAccount() {
-
-    const { data, error } =
-        await supabaseClient.auth.getSession();
-
-    if (error) {
-        authStatus.textContent = error.message;
-        return;
-    }
-
+  const request = ++accountRequest;
+  try {
+    const { data, error } = await supabaseClient.auth.getSession();
+    if (request !== accountRequest) return;
+    if (error) throw error;
     currentUser = data.session?.user || null;
 
     if (!currentUser) {
-
-        currentProfile = null;
-
-        authPanel.classList.remove("hidden");
-        profilePanel.classList.add("hidden");
-        uploadPanel.classList.add("hidden");
-
-        return;
+      currentProfile = null;
+      authPanel.classList.remove("hidden");
+      profilePanel.classList.add("hidden");
+      uploadPanel.classList.add("hidden");
+      return;
     }
 
     authPanel.classList.add("hidden");
     profilePanel.classList.remove("hidden");
     uploadPanel.classList.add("hidden");
-
-    document.getElementById("profileEmail").textContent =
-        currentUser.email || "";
-
-    await loadProfile();
+    $("profileEmail").textContent = currentUser.email || "";
+    await loadProfile(request);
+  } catch (error) {
+    authStatus.textContent = "Error de cuenta: " + error.message;
+  }
 }
 
-// =====================================
-// 6. CARGAR PERFIL
-// =====================================
+// 7. CARGAR PERFIL
+async function loadProfile(request = accountRequest) {
+  if (!currentUser) return;
+  const userId = currentUser.id;
+  const { data, error } = await supabaseClient
+    .from("profiles")
+    .select("id, username, avatar_url")
+    .eq("id", userId)
+    .maybeSingle();
 
-async function loadProfile() {
+  if (request !== accountRequest) return;
+  if (error) {
+    profileStatus.textContent = "Error al cargar perfil: " + error.message;
+    return;
+  }
 
-    if (!currentUser) return;
-
-    const { data, error } =
-        await supabaseClient
-            .from("profiles")
-            .select("id, username, avatar_url")
-            .eq("id", currentUser.id)
-            .maybeSingle();
-
-    if (error) {
-        profileStatus.textContent =
-            "Error al cargar perfil: " + error.message;
-        return;
-    }
-
-    currentProfile = data;
-
-    if (currentProfile) {
-
-        document.getElementById("profileName").textContent =
-            currentProfile.username + ".Nai";
-
-        newUsername.value = currentProfile.username;
-
-        profileStatus.textContent =
-            "Tu perfil está listo.";
-
-        uploadPanel.classList.remove("hidden");
-
-        return;
-    }
-
-    const suggestedName =
-        currentUser.user_metadata?.username || "";
-
-    newUsername.value = suggestedName;
-
-    document.getElementById("profileName").textContent =
-        "Todavía no tienes un perfil .Nai";
-
-    profileStatus.textContent =
-        "Elige tu nombre para terminar el registro.";
-
-    uploadPanel.classList.add("hidden");
-}
-
-// =====================================
-// 7. REGISTRO CON CORREO
-// =====================================
-
-async function signup() {
-
-    const email = signupEmail.value.trim();
-    const password = signupPassword.value;
-    const username = signupUsername.value.trim();
-
-    if (!validUsername(username)) {
-        authStatus.textContent =
-            "Usa entre 3 y 20 letras, números o guiones bajos.";
-        return;
-    }
-
-    if (!email || password.length < 6) {
-        authStatus.textContent =
-            "Escribe un correo y una contraseña de al menos 6 caracteres.";
-        return;
-    }
-
-    authStatus.textContent = "Creando cuenta...";
-
-    const { data, error } =
-        await supabaseClient.auth.signUp({
-            email,
-            password,
-            options: {
-                data: {
-                    username: username
-                },
-                emailRedirectTo:
-                    window.location.origin +
-                    window.location.pathname
-            }
-        });
-
-    if (error) {
-        authStatus.textContent =
-            "Error de registro: " + error.message;
-        return;
-    }
-
-    if (!data.session) {
-        authStatus.textContent =
-            "Cuenta creada. Revisa tu correo y confirma tu dirección. Después inicia sesión.";
-        return;
-    }
-
-    authStatus.textContent =
-        "Cuenta creada correctamente.";
-
-    await refreshAccount();
-}
-
-// =====================================
-// 8. INICIAR SESIÓN CON CORREO
-// =====================================
-
-async function login() {
-
-    const email = loginEmail.value.trim();
-    const password = loginPassword.value;
-
-    if (!email || !password) {
-        authStatus.textContent =
-            "Completa tu correo y contraseña.";
-        return;
-    }
-
-    authStatus.textContent = "Iniciando sesión...";
-
-    const { error } =
-        await supabaseClient.auth.signInWithPassword({
-            email,
-            password
-        });
-
-    if (error) {
-        authStatus.textContent =
-            "Error al iniciar sesión: " + error.message;
-        return;
-    }
-
-    authStatus.textContent = "Sesión iniciada.";
-
-    await refreshAccount();
-}
-
-// =====================================
-// 9. INICIAR SESIÓN CON GOOGLE
-// =====================================
-
-async function loginGoogle() {
-
-    authStatus.textContent =
-        "Conectando con Google...";
-
-    const { error } =
-        await supabaseClient.auth.signInWithOAuth({
-            provider: "google",
-            options: {
-                redirectTo:
-                    window.location.origin +
-                    window.location.pathname
-            }
-        });
-
-    if (error) {
-        authStatus.textContent =
-            "Error con Google: " + error.message;
-    }
-}
-
-// =====================================
-// 10. CREAR PERFIL .NAI
-// =====================================
-
-async function createProfile() {
-
-    if (!currentUser) return;
-
-    const username = newUsername.value.trim();
-
-    if (!validUsername(username)) {
-        profileStatus.textContent =
-            "Usa entre 3 y 20 letras, números o guiones bajos.";
-        return;
-    }
-
-    profileStatus.textContent =
-        "Creando perfil...";
-
-    const { data, error } =
-        await supabaseClient
-            .from("profiles")
-            .insert({
-                id: currentUser.id,
-                username: username
-            })
-            .select()
-            .single();
-
-    if (error) {
-
-        if (error.code === "23505") {
-            profileStatus.textContent =
-                "Ese nombre .Nai ya está ocupado.";
-        } else {
-            profileStatus.textContent =
-                "Error al crear perfil: " + error.message;
-        }
-
-        return;
-    }
-
-    currentProfile = data;
-
-    document.getElementById("profileName").textContent =
-        username + ".Nai";
-
-    profileStatus.textContent =
-        "¡Tu perfil .Nai está creado!";
-
+  currentProfile = data;
+  if (currentProfile) {
+    $("profileName").textContent = currentProfile.username + ".Nai";
+    newUsername.value = currentProfile.username;
+    profileStatus.textContent = "Tu perfil está listo.";
+    $("saveProfileButton").classList.add("hidden");
+    newUsername.classList.add("hidden");
     uploadPanel.classList.remove("hidden");
+    return;
+  }
+
+  newUsername.value = currentUser.user_metadata?.username || "";
+  $("profileName").textContent = "Todavía no tienes un perfil .Nai";
+  profileStatus.textContent = "Elige tu nombre para terminar el registro.";
+  $("saveProfileButton").classList.remove("hidden");
+  newUsername.classList.remove("hidden");
+  uploadPanel.classList.add("hidden");
 }
 
-// =====================================
-// 11. CERRAR SESIÓN
-// =====================================
+// 8. REGISTRO CON CORREO
+async function signup() {
+  const email = signupEmail.value.trim();
+  const password = signupPassword.value;
+  const username = signupUsername.value.trim();
 
-async function logout() {
+  if (!validUsername(username)) {
+    authStatus.textContent = "Usa entre 3 y 20 letras, números o guiones bajos.";
+    return;
+  }
+  if (!email || password.length < 6) {
+    authStatus.textContent = "Escribe un correo y una contraseña de al menos 6 caracteres.";
+    return;
+  }
 
-    const { error } =
-        await supabaseClient.auth.signOut();
-
-    if (error) {
-        profileStatus.textContent = error.message;
-        return;
+  const button = $("signupButton");
+  button.disabled = true;
+  authStatus.textContent = "Creando cuenta...";
+  try {
+    const { data, error } = await supabaseClient.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { username },
+        emailRedirectTo: window.location.origin + window.location.pathname
+      }
+    });
+    if (error) throw error;
+    if (!data.session) {
+      authStatus.textContent = "Cuenta creada. Revisa tu correo y confirma tu dirección. Después inicia sesión.";
+      return;
     }
+    authStatus.textContent = "Cuenta creada correctamente.";
+    await refreshAccount();
+  } catch (error) {
+    authStatus.textContent = "Error de registro: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
 
+// 9. INICIAR SESIÓN
+async function login() {
+  const email = loginEmail.value.trim();
+  const password = loginPassword.value;
+  if (!email || !password) {
+    authStatus.textContent = "Completa tu correo y contraseña.";
+    return;
+  }
+  const button = $("loginButton");
+  button.disabled = true;
+  authStatus.textContent = "Iniciando sesión...";
+  try {
+    const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    await refreshAccount();
+  } catch (error) {
+    authStatus.textContent = "Error al iniciar sesión: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+// 10. INICIAR SESIÓN CON GOOGLE
+async function loginGoogle() {
+  authStatus.textContent = "Conectando con Google...";
+  const button = $("googleButton");
+  button.disabled = true;
+  try {
+    const { error } = await supabaseClient.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: window.location.origin + window.location.pathname
+      }
+    });
+    if (error) throw error;
+  } catch (error) {
+    authStatus.textContent = "Error con Google: " + error.message;
+    button.disabled = false;
+  }
+}
+
+
+// 11. CREAR PERFIL .NAI
+async function createProfile() {
+  if (!currentUser) return;
+  const username = newUsername.value.trim();
+  if (!validUsername(username)) {
+    profileStatus.textContent = "Usa entre 3 y 20 letras, números o guiones bajos.";
+    return;
+  }
+
+  const button = $("saveProfileButton");
+  button.disabled = true;
+  profileStatus.textContent = "Creando perfil...";
+  try {
+    const { data, error } = await supabaseClient
+      .from("profiles")
+      .insert({ id: currentUser.id, username })
+      .select("id, username, avatar_url")
+      .single();
+    if (error) throw error;
+
+    currentProfile = data;
+    $("profileName").textContent = username + ".Nai";
+    profileStatus.textContent = "¡Tu perfil .Nai está creado!";
+    newUsername.classList.add("hidden");
+    button.classList.add("hidden");
+    uploadPanel.classList.remove("hidden");
+  } catch (error) {
+    profileStatus.textContent = error.code === "23505"
+      ? "Ese nombre .Nai ya está ocupado. Prueba otro."
+      : "Error al crear perfil: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+// 12. CERRAR SESIÓN
+async function logout() {
+  const button = $("logoutButton");
+  button.disabled = true;
+  try {
+    const { error } = await supabaseClient.auth.signOut();
+    if (error) throw error;
     currentUser = null;
     currentProfile = null;
-
     await refreshAccount();
+  } catch (error) {
+    profileStatus.textContent = "Error al cerrar sesión: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
 }
 
-// =====================================
-// 12. SUBIR VIDEOS
-// =====================================
-
+// 13. PUBLICAR VIDEOS
 async function uploadVideo() {
+  if (!currentUser || !currentProfile) {
+    statusText.textContent = "Debes iniciar sesión y crear tu perfil .Nai.";
+    return;
+  }
 
-    if (!currentUser || !currentProfile) {
-        statusText.textContent =
-            "Debes iniciar sesión y crear tu perfil .Nai.";
-        return;
+  const file = fileInput.files[0];
+  const title = titleInput.value.trim();
+  const description = descriptionInput.value.trim();
+
+  if (!file) {
+    statusText.textContent = "Selecciona un video.";
+    return;
+  }
+  if (!title) {
+    statusText.textContent = "Escribe un título.";
+    return;
+  }
+  if (!file.type.startsWith("video/")) {
+    statusText.textContent = "El archivo no es un video válido.";
+    return;
+  }
+  if (file.size > MAX_SIZE) {
+    statusText.textContent = "El video supera los 50 MB.";
+    return;
+  }
+
+  const extension = file.name.includes(".")
+    ? file.name.split(".").pop().toLowerCase()
+    : "mp4";
+  const uniqueName = crypto.randomUUID() + "." + extension;
+  const storagePath = currentUser.id + "/" + uniqueName;
+
+  uploadButton.disabled = true;
+  uploadButton.textContent = "Publicando...";
+  let uploaded = false;
+
+  try {
+    statusText.textContent = "Subiendo video...";
+    const { error: uploadError } = await supabaseClient.storage
+      .from(BUCKET)
+      .upload(storagePath, file, { contentType: file.type, upsert: false });
+    if (uploadError) throw uploadError;
+    uploaded = true;
+
+    const { data: urlData } = supabaseClient.storage
+      .from(BUCKET)
+      .getPublicUrl(storagePath);
+
+    statusText.textContent = "Guardando información del video...";
+    const { error: dbError } = await supabaseClient
+      .from("videos")
+      .insert({
+        title,
+        description,
+        storage_path: storagePath,
+        video_url: urlData.publicUrl,
+        user_id: currentUser.id
+      });
+    if (dbError) throw dbError;
+
+    statusText.textContent = "¡Video publicado correctamente!";
+    fileInput.value = "";
+    titleInput.value = "";
+    descriptionInput.value = "";
+    await showVideos();
+  } catch (error) {
+    statusText.textContent = "Error al publicar: " + error.message;
+    if (uploaded) {
+      const { error: removeError } = await supabaseClient.storage
+        .from(BUCKET).remove([storagePath]);
+      if (removeError) console.error("No se pudo eliminar el archivo:", removeError);
     }
-
-    const file = fileInput.files[0];
-    const title = titleInput.value.trim();
-    const description = descriptionInput.value.trim();
-
-    if (!file) {
-        statusText.textContent =
-            "Selecciona un video.";
-        return;
-    }
-
-    if (!title) {
-        statusText.textContent =
-            "Escribe un título.";
-        return;
-    }
-
-    if (!file.type.startsWith("video/")) {
-        statusText.textContent =
-            "El archivo no es un video.";
-        return;
-    }
-
-    if (file.size > MAX_SIZE) {
-        statusText.textContent =
-            "El video supera los 50 MB.";
-        return;
-    }
-
-    const extension =
-        file.name.split(".").pop().toLowerCase();
-
-    const uniqueName =
-        crypto.randomUUID() + "." + extension;
-
-    const storagePath =
-        currentUser.id + "/" + uniqueName;
-
-    const button = document.getElementById("upload");
-
-    button.disabled = true;
-    button.textContent = "Publicando...";
-
-    let uploaded = false;
-
-    try {
-
-        statusText.textContent =
-            "Subiendo video...";
-
-        const { error: uploadError } =
-            await supabaseClient.storage
-                .from(BUCKET)
-                .upload(storagePath, file, {
-                    contentType: file.type,
-                    upsert: false
-                });
-
-        if (uploadError) throw uploadError;
-
-        uploaded = true;
-
-        const { data: urlData } =
-            supabaseClient.storage
-                .from(BUCKET)
-                .getPublicUrl(storagePath);
-
-        statusText.textContent =
-            "Registrando publicación...";
-
-        const { error: dbError } =
-            await supabaseClient
-                .from("videos")
-                .insert({
-                    title,
-                    description,
-                    storage_path: storagePath,
-                    video_url: urlData.publicUrl,
-                    user_id: currentUser.id
-                });
-
-        if (dbError) throw dbError;
-
-        statusText.textContent =
-            "¡Video publicado correctamente!";
-
-        fileInput.value = "";
-        titleInput.value = "";
-        descriptionInput.value = "";
-
-        await showVideos();
-
-    } catch (error) {
-
-        statusText.textContent =
-            "Error: " + error.message;
-
-        if (uploaded) {
-            await supabaseClient.storage
-                .from(BUCKET)
-                .remove([storagePath]);
-        }
-
-    } finally {
-
-        button.disabled = false;
-        button.textContent = "Publicar video";
-
-    }
+  } finally {
+    uploadButton.disabled = false;
+    uploadButton.textContent = "Publicar video";
+  }
 }
 
-// =====================================
-// 13. MOSTRAR 
-
-    
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nai-Nai</title>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<style>
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    background: #111;
-    color: white;
-    font-family: Arial, sans-serif;
-}
-
-header {
-    background: #202020;
-    padding: 18px;
-    font-size: 24px;
-    font-weight: bold;
-}
-
-main {
-    padding: 18px;
-    max-width: 850px;
-    margin: auto;
-}
-
-.panel, .video {
-    background: #222;
-    padding: 15px;
-    border-radius: 10px;
-    margin-bottom: 18px;
-}
-
-input, textarea {
-    display: block;
-    width: 100%;
-    margin: 12px 0;
-    padding: 12px;
-    border-radius: 7px;
-    border: 1px solid #444;
-    background: #303030;
-    color: white;
-    font: inherit;
-}
-
-input[type="file"] {
-    font-size: 13px;
-}
-
-button {
-    background: #6255df;
-    color: white;
-    border: 0;
-    padding: 12px 18px;
-    border-radius: 7px;
-    cursor: pointer;
-    font-weight: bold;
-}
-
-button:disabled {
-    opacity: .5;
-    cursor: not-allowed;
-}
-
-video {
-    width: 100%;
-    border-radius: 8px;
-    background: black;
-    max-height: 500px;
-}
-
-#status {
-    color: #bbb;
-    overflow-wrap: anywhere;
-}
-
-.video h3 {
-    margin-top: 0;
-}
-
-.empty {
-    color: #999;
-    padding: 15px 0;
-}
-</style>
-</head>
-
-<body>
-
-<header>Nai-Nai</header>
-
-<main>
-
-<h2>Subir video</h2>
-
-<div class="panel">
-
-<input
-    id="file"
-    type="file"
-    accept="video/*"
->
-
-<input
-    id="title"
-    type="text"
-    maxlength="100"
-    placeholder="Título del video"
->
-
-<textarea
-    id="description"
-    maxlength="1000"
-    placeholder="Descripción del video"
-></textarea>
-
-<button id="upload" onclick=
-    Publicar video
-</button>
-    Publicar video
-</button>
-
-<p id="status">Listo para publicar.</p>
-
-</div>
-
-<h2>Videos recientes</h2>
-
-<div id="videos">
-    <p class="empty">Cargando videos...</p>
-</div>
-
-</main>
-
-<script>
-
-// =================================
-// 1. CONFIGURACIÓN DE SUPABASE
-// =================================
-
-const SUPABASE_URL = "https://icxjeadofnotafxcpkhz.supabase.co/rest/v1/";
-
-const SUPABASE_KEY = "sb_publishable_3H89NpZFdz1q9IDWZ0KtDQ_IX8F7xvn";
-
-const BUCKET = "videos";
-
-// =================================
-// 2. ELEMENTOS DE LA PÁGINA
-// =================================
-
-const fileInput = document.getElementById("file");
-const titleInput = document.getElementById("title");
-const descriptionInput = document.getElementById("description");
-const uploadButton = document.getElementById("upload");
-const statusText = document.getElementById("status");
-const videosContainer = document.getElementById("videos");
-
-// =================================
-// 3. INICIAR SUPABASE
-// =================================
-
-let supabase = null;
-
-function initialize() {
-
-    if (!window.supabase) {
-        statusText.textContent =
-            "Error: no se pudo cargar la biblioteca de Supabase.";
-        uploadButton.disabled = true;
-        return false;
-    }
-
-    if (
-        !SUPABASE_URL.startsWith("https://") ||
-        !SUPABASE_KEY.trim()
-    ) {
-        statusText.textContent =
-            "Error: faltan las claves de conexión.";
-        uploadButton.disabled = true;
-        return false;
-    }
-
-    try {
-        supabase = window.supabase.createClient(
-            SUPABASE_URL,
-            SUPABASE_KEY
-        );
-
-        return true;
-
-    } catch (error) {
-
-        statusText.textContent =
-            "Error de conexión: " + error.message;
-
-        uploadButton.disabled = true;
-        return false;
-    }
-}
-
-// =================================
-// 4. SUBIR Y PUBLICAR VIDEOS
-// =================================
-
-async function uploadVideo() {
-alert("La función de publicar sí se ejecutó");
-    if (!supabase) {
-        statusText.textContent =
-            "Supabase no está conectado.";
-        return;
-    }
-
-    const file = fileInput.files[0];
-    const title = titleInput.value.trim();
-    const description = descriptionInput.value.trim();
-
-    if (!file) {
-        statusText.textContent =
-            "Selecciona un video.";
-        return;
-    }
-
-    if (!title) {
-        statusText.textContent =
-            "Escribe un título.";
-        return;
-    }
-
-    if (!file.type.startsWith("video/")) {
-        statusText.textContent =
-            "El archivo seleccionado no es un video.";
-        return;
-    }
-
-    if (file.size > 50 * 1024 * 1024) {
-        statusText.textContent =
-            "El video supera el límite de 50 MB.";
-        return;
-    }
-
-    const extension =
-        file.name.split(".").pop().toLowerCase();
-
-    const safeName =
-        crypto.randomUUID() + "." + extension;
-
-    uploadButton.disabled = true;
-
-    try {
-
-        // SUBIR ARCHIVO A STORAGE
-
-        statusText.textContent =
-            "Subiendo video a Supabase...";
-
-        const { error: uploadError } =
-            await supabase.storage
-                .from(BUCKET)
-                .upload(safeName, file, {
-                    contentType: file.type,
-                    upsert: false
-                });
-
-        if (uploadError) {
-            throw new Error(
-                "Error al subir: " + uploadError.message
-            );
-        }
-
-        // OBTENER DIRECCIÓN DEL VIDEO
-
-        const { data: urlData } =
-            supabase.storage
-                .from(BUCKET)
-                .getPublicUrl(safeName);
-
-        const videoUrl = urlData.publicUrl;
-
-        // REGISTRAR PUBLICACIÓN EN LA BASE DE DATOS
-
-        statusText.textContent =
-            "Registrando publicación...";
-
-        const { error: dbError } =
-            await supabase
-                .from("videos")
-                .insert({
-                    title: title,
-                    description: description,
-                    storage_path: safeName,
-                    video_url: videoUrl
-                });
-
-        if (dbError) {
-
-            // Intentar borrar el archivo si falló el registro
-
-            await supabase.storage
-                .from(BUCKET)
-                .remove([safeName]);
-
-            throw new Error(
-                "Error al publicar: " + dbError.message
-            );
-        }
-
-        statusText.textContent =
-            "¡Video publicado correctamente!";
-
-        fileInput.value = "";
-        titleInput.value = "";
-        descriptionInput.value = "";
-
-        await showVideos();
-
-    } catch (error) {
-
-        statusText.textContent =
-            error.message || "Ocurrió un error inesperado.";
-
-    } finally {
-
-        uploadButton.disabled = false;
-
-    }
-}
-
-// =================================
-// 5. MOSTRAR VIDEOS PUBLICADOS
-// =================================
-
+// 14. CARGAR VIDEOS
 async function showVideos() {
+  const request = ++videosRequest;
+  videosContainer.textContent = "";
+  const loading = document.createElement("p");
+  loading.className = "empty";
+  loading.textContent = "Cargando videos...";
+  videosContainer.appendChild(loading);
 
-    if (!supabase) return;
+  try {
+    const { data: videos, error } = await supabaseClient
+      .from("videos")
+      .select("id, title, description, storage_path, video_url, user_id, created_at")
+      .order("created_at", { ascending: false })
+      .limit(60);
 
-    videosContainer.textContent =
-        "Cargando videos...";
+    if (request !== videosRequest) return;
+    if (error) throw error;
 
-    try {
-
-        const { data: videos, error } =
-            await supabase
-                .from("videos")
-                .select("id, title, description, video_url, created_at")
-                .order("created_at", {
-                    ascending: false
-                });
-
-        if (error) {
-            throw error;
-        }
-
-        videosContainer.innerHTML = "";
-
-        if (!videos || videos.length === 0) {
-
-            videosContainer.innerHTML =
-                '<p class="empty">Todavía no hay videos publicados.</p>';
-
-            return;
-        }
-
-        videos.forEach(video => {
-
-            const div = document.createElement("div");
-            div.className = "video";
-
-            const heading = document.createElement("h3");
-            heading.textContent = video.title;
-
-            const description = document.createElement("p");
-            description.textContent =
-                video.description || "";
-
-            const player = document.createElement("video");
-
-            player.src = video.video_url;
-            player.controls = true;
-            player.playsInline = true;
-            player.preload = "metadata";
-
-            div.appendChild(heading);
-            div.appendChild(description);
-            div.appendChild(player);
-
-            videosContainer.appendChild(div);
-
-        });
-
-    } catch (error) {
-
-        videosContainer.textContent =
-            "Error al cargar publicaciones: " + error.message;
-
+    videosContainer.textContent = "";
+    if (!videos || videos.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "empty";
+      empty.textContent = "Todavía no hay videos publicados.";
+      videosContainer.appendChild(empty);
+      return;
     }
+
+    const userIds = [...new Set(videos.map(v => v.user_id).filter(Boolean))];
+    let profilesById = {};
+
+    if (userIds.length > 0) {
+      const { data: profiles, error: profileError } = await supabaseClient
+        .from("profiles").select("id, username").in("id", userIds);
+      if (profileError) {
+        console.warn("No se pudieron cargar algunos perfiles:", profileError.message);
+      } else {
+        for (const profile of profiles || []) profilesById[profile.id] = profile.username;
+      }
+    }
+    if (request !== videosRequest) return;
+
+    for (const videoData of videos) {
+      const card = document.createElement("article");
+      card.className = "video";
+
+      const heading = document.createElement("h3");
+      heading.textContent = videoData.title || "Video sin título";
+
+      const author = document.createElement("p");
+      author.className = "video-author";
+      author.textContent = videoData.user_id && profilesById[videoData.user_id]
+        ? "Publicado por " + profilesById[videoData.user_id] + ".Nai"
+        : "Publicación anterior";
+
+      let videoUrl = videoData.video_url;
+      if (!videoUrl && videoData.storage_path) {
+        const { data } = supabaseClient.storage.from(BUCKET).getPublicUrl(videoData.storage_path);
+        videoUrl = data.publicUrl;
+      }
+
+      const description = document.createElement("p");
+      description.textContent = videoData.description || "Sin descripción.";
+
+      const date = document.createElement("p");
+      date.className = "video-date";
+      if (videoData.created_at) {
+        const parsedDate = new Date(videoData.created_at);
+        date.textContent = Number.isNaN(parsedDate.getTime())
+          ? "" : parsedDate.toLocaleString("es-MX");
+      }
+
+      card.appendChild(heading);
+      card.appendChild(author);
+
+      if (videoUrl) {
+        const player = document.createElement("video");
+        player.controls = true;
+        player.preload = "metadata";
+        player.playsInline = true;
+        player.src = videoUrl;
+        card.appendChild(player);
+      } else {
+        const unavailable = document.createElement("p");
+        unavailable.textContent = "No se encontró el archivo de este video.";
+        card.appendChild(unavailable);
+      }
+
+      card.appendChild(description);
+      if (date.textContent) card.appendChild(date);
+      videosContainer.appendChild(card);
+    }
+  } catch (error) {
+    if (request !== videosRequest) return;
+    videosContainer.textContent = "";
+    const message = document.createElement("p");
+    message.className = "empty";
+    message.textContent = "Error al cargar publicaciones: " + error.message;
+    videosContainer.appendChild(message);
+  }
 }
 
-// =================================
-// 6. CONECTAR EL BOTÓN
-// =================================
+// 15. CONECTAR BOTONES
+$("loginButton").addEventListener("click", login);
+$("signupButton").addEventListener("click", signup);
+$("googleButton").addEventListener("click", loginGoogle);
+$("saveProfileButton").addEventListener("click", createProfile);
+$("logoutButton").addEventListener("click", logout);
+uploadButton.addEventListener("click", uploadVideo);
 
-document.getElementById("upload").onclick = uploadVideo;
-    uploadVideo
-    console.log("Evento del botón conectado");
-);
-
-// =================================
-// 7. INICIAR LA PÁGINA
-// =================================
-
+// 16. INICIAR PÁGINA
 if (initialize()) {
-    showVideos();
+  supabaseClient.auth.onAuthStateChange(() => {
+    // Las consultas se inician fuera del callback de autenticación.
+    setTimeout(() => refreshAccount(), 0);
+  });
+  refreshAccount();
+  showVideos();
 }
-
 </script>
-
 </body>
 </html>
