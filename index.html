@@ -11,94 +11,160 @@
 <style>
 * { box-sizing: border-box; }
 
-body {
-    margin: 0;
-    background: #111;
-    color: white;
-    font-family: Arial, sans-serif;
-}
-
-header {
-    background: #202020;
-    padding: 18px;
-    font-size: 24px;
-    font-weight: bold;
-}
-
-main {
-    padding: 18px;
-    max-width: 850px;
-    margin: auto;
-}
-
-.panel, .video {
-    background: #222;
-    padding: 15px;
-    border-radius: 10px;
-    margin-bottom: 18px;
-}
-
-input, textarea {
-    display: block;
-    width: 100%;
-    margin: 12px 0;
-    padding: 12px;
-    border-radius: 7px;
-    border: 1px solid #444;
-    background: #303030;
-    color: white;
-    font: inherit;
-}
-
-button {
-    background: #6255df;
-    color: white;
-    border: 0;
-    padding: 12px 18px;
-    margin: 4px 4px 4px 0;
-    border-radius: 7px;
-    cursor: pointer;
-    font-weight: bold;
-}
-
-button:disabled {
-    opacity: .5;
-    cursor: not-allowed;
-}
-
-.secondary {
-    background: #444;
-}
-
-video {
-    width: 100%;
-    border-radius: 8px;
-    background: black;
-    max-height: 500px;
-}
-
-#status, #authStatus, #profileStatus {
-    color: #bbb;
-    overflow-wrap: anywhere;
-}
-
-.video h3 { margin-top: 0; }
-
-.empty {
-    color: #999;
-    padding: 15px 0;
-}
-
-.hidden { display: none !important; }
-
-.profile-name {
-    font-size: 18px;
-    font-weight: bold;
-}
-</style>
-</head>
 
 <body>
+
+<header>
+    <a href="#" class="brand">
+        <div class="brand-mark">N</div>
+        NAI-<span>NAI</span>
+    </a>
+
+    <nav class="nav">
+        <a href="#">Inicio</a>
+        <a href="#videosSection">Videos</a>
+        <a href="#uploadPanel">Publicar</a>
+        <a href="#profilePanel">Mi perfil</a>
+    </nav>
+</header>
+
+<main>
+
+    <section class="hero">
+        <h1>Bienvenido a <span>Nai-Nai.</span></h1>
+        <p>
+            Descubre videos, conoce creadores
+            y forma parte de una comunidad.
+        </p>
+    </section>
+
+    <!-- CUENTAS -->
+
+    <section id="authPanel" class="panel">
+
+        <h2>Bienvenido a Nai-Nai</h2>
+
+        <div class="auth-grid">
+
+            <div class="auth-column">
+
+                <h3>Iniciar sesión</h3>
+
+                <input id="loginEmail" type="email"
+                placeholder="Correo electrónico">
+
+                <input id="loginPassword" type="password"
+                placeholder="Contraseña">
+
+                <button id="loginButton">
+                    Iniciar sesión
+                </button>
+
+            </div>
+
+            <div class="auth-column">
+
+                <h3>Crear cuenta</h3>
+
+                <input id="signupUsername" type="text"
+                maxlength="20"
+                placeholder="Nombre de usuario (sin .Nai)">
+
+                <input id="signupEmail" type="email"
+                placeholder="Correo electrónico">
+
+                <input id="signupPassword" type="password"
+                placeholder="Contraseña">
+
+                <button id="signupButton">
+                    Registrarme
+                </button>
+
+            </div>
+
+        </div>
+
+        <hr>
+
+        <h3>También puedes utilizar Google</h3>
+
+        <button id="googleButton" class="secondary">
+            Continuar con Google
+        </button>
+
+        <p id="authStatus">
+            Puedes ver videos sin registrarte.
+        </p>
+
+    </section>
+
+    <!-- PERFIL -->
+
+    <section id="profilePanel" class="panel hidden">
+
+        <h2>Mi perfil</h2>
+
+        <p class="profile-name" id="profileName"></p>
+        <p id="profileEmail"></p>
+
+        <input id="newUsername" type="text"
+        maxlength="20"
+        placeholder="Tu nombre de usuario">
+
+        <button id="saveProfileButton">
+            Crear perfil .Nai
+        </button>
+
+        <p id="profileStatus"></p>
+
+        <button id="logoutButton" class="secondary">
+            Cerrar sesión
+        </button>
+
+    </section>
+
+    <!-- PUBLICAR VIDEOS -->
+
+    <section id="uploadPanel" class="panel hidden">
+
+        <h2>Publicar un video</h2>
+
+        <input id="file" type="file" accept="video/*">
+
+        <input id="title" type="text"
+        maxlength="100"
+        placeholder="Título del video">
+
+        <textarea id="description"
+        maxlength="1000"
+        placeholder="Cuéntanos de qué trata tu video..."></textarea>
+
+        <button id="upload">
+            Publicar video
+        </button>
+
+        <p id="status">Listo para publicar.</p>
+
+    </section>
+
+    <!-- VIDEOS -->
+
+    <section id="videosSection">
+
+        <h2 class="section-heading">
+            Videos recientes
+        </h2>
+
+        <div id="videos">
+            <p class="empty">Cargando videos...</p>
+        </div>
+
+    </section>
+
+</main>
+
+</body>
+
 
 <header>Nai-Nai</header>
 
