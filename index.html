@@ -429,12 +429,8 @@ uploadButton.addEventListener("click", uploadVideo);
 // 17. INICIAR PÁGINA
 if (initialize()) {
   supabaseClient.auth.onAuthStateChange(() => {
-    // Las consultas se inician fuera del callback de autenticación.
     setTimeout(() => refreshAccount(), 0);
   });
   refreshAccount();
   showVideos();
 }
-</script>
-</body>
-</html>
