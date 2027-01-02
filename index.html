@@ -63,13 +63,25 @@ hr { border:0; border-top:1px solid var(--border); margin:25px 0; }
 .section-heading { margin:40px 0 20px; padding-left:12px; border-left:4px solid var(--cyan); }
 #videos { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:20px; }
 .video { min-width:0; padding:15px; overflow:hidden; background:var(--surface);
-  border:1px solid var(--border); border-radius:15px; transition:.2s; }
+  border:1px solid var(--border); border-radius:15px; transition:.2s; scroll-margin-top:100px; }
 .video:hover { border-color:var(--cyan); transform:translateY(-2px); }
 .video h3 { overflow-wrap:anywhere; margin-top:0; }
 .video p { color:var(--muted); line-height:1.5; overflow-wrap:anywhere; white-space:pre-wrap; }
 .video-author { color:var(--cyan)!important; font-size:13px; }
 .video-date { font-size:12px; color:var(--muted); }
 .video video { display:block; width:100%; max-height:380px; margin-top:12px; border-radius:10px; background:#000; }
+.social-stats { display:flex; flex-wrap:wrap; gap:12px; margin:12px 0; color:var(--muted); font-size:13px; }
+.video-actions { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.video-actions button { padding:9px 12px; }
+.video-actions button.active { outline:2px solid var(--cyan); background:#124B68; }
+.comments-area { margin-top:16px; padding-top:12px; border-top:1px solid var(--border); }
+.comments-area h4 { margin:4px 0 10px; }
+.comment { padding:9px 0; border-bottom:1px solid rgba(145,169,197,.15); }
+.comment strong { color:var(--cyan); font-size:13px; }
+.comment p { margin:5px 0; font-size:14px; }
+.comment small { color:var(--muted); font-size:11px; }
+.comment-form textarea { min-height:65px; margin:8px 0; }
+.comment-status { font-size:12px; }
 .empty { color:var(--muted); grid-column:1/-1; }
 .hidden { display:none!important; }
 @media(max-width:650px) {
@@ -146,8 +158,8 @@ hr { border:0; border-top:1px solid var(--border); margin:25px 0; }
 "use strict";
 
 // 1. CONFIGURACIÓN: coloca aquí tus datos públicos de Supabase.
-const SUPABASE_URL = "https://icxjeadofnotafxcpkhz.supabase.co";
-const SUPABASE_KEY = "sb_publishable_3H89NpZFdz1q9IDWZ0KtDQ_IX8F7xvn";
+const SUPABASE_URL = "PEGA_AQUI_TU_PROJECT_URL";
+const SUPABASE_KEY = "PEGA_AQUI_TU_PUBLISHABLE_KEY";
 const BUCKET = "videos";
 const MAX_SIZE = 50 * 1024 * 1024;
 
@@ -226,6 +238,7 @@ async function refreshAccount() {
     uploadPanel.classList.add("hidden");
     $("profileEmail").textContent = currentUser.email || "";
     await loadProfile(request);
+    await showVideos();
   } catch (error) {
     authStatus.textContent = "Error de cuenta: " + error.message;
   }
@@ -348,7 +361,6 @@ async function loginGoogle() {
   }
 }
 
-
 // 11. CREAR PERFIL .NAI
 async function createProfile() {
   if (!currentUser) return;
@@ -375,6 +387,7 @@ async function createProfile() {
     newUsername.classList.add("hidden");
     button.classList.add("hidden");
     uploadPanel.classList.remove("hidden");
+    await showVideos();
   } catch (error) {
     profileStatus.textContent = error.code === "23505"
       ? "Ese nombre .Nai ya está ocupado. Prueba otro."
@@ -481,7 +494,167 @@ async function uploadVideo() {
   }
 }
 
-// 14. CARGAR VIDEOS
+// 14. UTILIDADES SOCIALES
+function safeViewerKey() {
+  const storageKey = "nainai_viewer_key";
+  try {
+    let key = localStorage.getItem(storageKey);
+    if (!key) {
+      key = (crypto.randomUUID ? crypto.randomUUID() : "viewer-" + Date.now() + "-" + Math.random().toString(36).slice(2));
+      localStorage.setItem(storageKey, key);
+    }
+    return key;
+  } catch {
+    return "viewer-" + Math.random().toString(36).slice(2) + Date.now();
+  }
+}
+
+function formatCount(value) {
+  return new Intl.NumberFormat("es-MX").format(Number(value) || 0);
+}
+
+function makeButton(label, className = "secondary") {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = className;
+  button.textContent = label;
+  return button;
+}
+
+async function shareVideo(videoId, title) {
+  const link = window.location.origin + window.location.pathname + "?v=" + encodeURIComponent(videoId);
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: title || "Video de Nai-Nai", text: "Mira este video en Nai-Nai", url: link });
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(link);
+      alert("Enlace copiado: " + link);
+    } else {
+      window.prompt("Copia este enlace:", link);
+    }
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      window.prompt("Copia este enlace:", link);
+    }
+  }
+}
+
+async function registerView(videoId, statsElement) {
+  const viewedKey = "nainai_viewed_" + videoId;
+  try {
+    if (localStorage.getItem(viewedKey)) return;
+    const viewerKey = safeViewerKey();
+    const { error } = await supabaseClient.from("video_views").insert({
+      video_id: videoId,
+      viewer_key: viewerKey
+    });
+    if (error && error.code !== "23505") throw error;
+    localStorage.setItem(viewedKey, "1");
+    const countElement = statsElement.querySelector("[data-views]");
+    if (countElement && !error) {
+      countElement.textContent = "Vistas: " + formatCount(Number(countElement.dataset.views || 0) + 1);
+      countElement.dataset.views = String(Number(countElement.dataset.views || 0) + 1);
+    }
+  } catch (error) {
+    console.warn("No se pudo registrar la vista:", error.message);
+  }
+}
+
+async function castVote(videoId, vote, button) {
+  if (!currentUser || !currentProfile) {
+    alert("Inicia sesión y crea tu perfil .Nai para votar.");
+    return;
+  }
+  button.disabled = true;
+  try {
+    const { data: existing, error: readError } = await supabaseClient
+      .from("video_votes")
+      .select("id, vote")
+      .eq("video_id", videoId)
+      .eq("user_id", currentUser.id)
+      .maybeSingle();
+    if (readError) throw readError;
+
+    if (existing && Number(existing.vote) === vote) {
+      const { error } = await supabaseClient.from("video_votes").delete().eq("id", existing.id);
+      if (error) throw error;
+    } else if (existing) {
+      const { error } = await supabaseClient.from("video_votes").update({ vote }).eq("id", existing.id);
+      if (error) throw error;
+    } else {
+      const { error } = await supabaseClient.from("video_votes").insert({
+        video_id: videoId, user_id: currentUser.id, vote
+      });
+      if (error) throw error;
+    }
+    await showVideos();
+  } catch (error) {
+    alert("No se pudo guardar tu voto: " + error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function toggleSubscription(creatorId, button) {
+  if (!currentUser || !currentProfile) {
+    alert("Inicia sesión y crea tu perfil .Nai para seguir a un creador.");
+    return;
+  }
+  if (creatorId === currentUser.id) return;
+  button.disabled = true;
+  try {
+    const { data: existing, error: readError } = await supabaseClient
+      .from("subscriptions")
+      .select("id")
+      .eq("follower_id", currentUser.id)
+      .eq("creator_id", creatorId)
+      .maybeSingle();
+    if (readError) throw readError;
+
+    if (existing) {
+      const { error } = await supabaseClient.from("subscriptions").delete().eq("id", existing.id);
+      if (error) throw error;
+    } else {
+      const { error } = await supabaseClient.from("subscriptions").insert({
+        follower_id: currentUser.id, creator_id: creatorId
+      });
+      if (error) throw error;
+    }
+    await showVideos();
+  } catch (error) {
+    alert("No se pudo actualizar la suscripción: " + error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function postComment(videoId, textarea, status, button) {
+  if (!currentUser || !currentProfile) {
+    status.textContent = "Inicia sesión y crea tu perfil .Nai para comentar.";
+    return;
+  }
+  const content = textarea.value.trim();
+  if (!content || content.length > 1000) {
+    status.textContent = "Escribe un comentario de 1 a 1000 caracteres.";
+    return;
+  }
+  button.disabled = true;
+  status.textContent = "Publicando comentario...";
+  try {
+    const { error } = await supabaseClient.from("comments").insert({
+      video_id: videoId, user_id: currentUser.id, content
+    });
+    if (error) throw error;
+    textarea.value = "";
+    await showVideos();
+  } catch (error) {
+    status.textContent = "No se pudo publicar: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+// 15. CARGAR VIDEOS Y DATOS SOCIALES
 async function showVideos() {
   const request = ++videosRequest;
   videosContainer.textContent = "";
@@ -491,7 +664,7 @@ async function showVideos() {
   videosContainer.appendChild(loading);
 
   try {
-    const { data: videos, error } = await supabaseClient
+    let { data: videos, error } = await supabaseClient
       .from("videos")
       .select("id, title, description, storage_path, video_url, user_id, created_at")
       .order("created_at", { ascending: false })
@@ -499,6 +672,18 @@ async function showVideos() {
 
     if (request !== videosRequest) return;
     if (error) throw error;
+
+    // Si el enlace apunta a un video antiguo, también lo buscamos por su ID.
+    const requestedVideoId = new URLSearchParams(window.location.search).get("v");
+    if (requestedVideoId && !(videos || []).some(v => v.id === requestedVideoId)) {
+      const { data: linkedVideo, error: linkedError } = await supabaseClient
+        .from("videos")
+        .select("id, title, description, storage_path, video_url, user_id, created_at")
+        .eq("id", requestedVideoId)
+        .maybeSingle();
+      if (linkedError) throw linkedError;
+      if (linkedVideo) videos = [...(videos || []), linkedVideo];
+    }
 
     videosContainer.textContent = "";
     if (!videos || videos.length === 0) {
@@ -509,32 +694,80 @@ async function showVideos() {
       return;
     }
 
-    const userIds = [...new Set(videos.map(v => v.user_id).filter(Boolean))];
-    let profilesById = {};
+    const videoIds = videos.map(v => v.id);
+    const creatorIds = [...new Set(videos.map(v => v.user_id).filter(Boolean))];
 
-    if (userIds.length > 0) {
-      const { data: profiles, error: profileError } = await supabaseClient
-        .from("profiles").select("id, username").in("id", userIds);
-      if (profileError) {
-        console.warn("No se pudieron cargar algunos perfiles:", profileError.message);
-      } else {
-        for (const profile of profiles || []) profilesById[profile.id] = profile.username;
-      }
+    const [profilesResult, votesResult, commentsResult, viewsResult, subscriptionsResult] = await Promise.all([
+      creatorIds.length
+        ? supabaseClient.from("profiles").select("id, username").in("id", creatorIds)
+        : Promise.resolve({ data: [], error: null }),
+      supabaseClient.from("video_votes").select("video_id, user_id, vote").in("video_id", videoIds),
+      supabaseClient.from("comments").select("id, video_id, user_id, content, created_at").in("video_id", videoIds).order("created_at", { ascending: true }).limit(300),
+      supabaseClient.from("video_views").select("video_id").in("video_id", videoIds),
+      creatorIds.length
+        ? supabaseClient.from("subscriptions").select("follower_id, creator_id").in("creator_id", creatorIds)
+        : Promise.resolve({ data: [], error: null })
+    ]);
+
+    if (request !== videosRequest) return;
+
+    for (const [name, result] of [
+      ["perfiles", profilesResult], ["votos", votesResult], ["comentarios", commentsResult],
+      ["vistas", viewsResult], ["suscripciones", subscriptionsResult]
+    ]) {
+      if (result.error) throw new Error("Error al cargar " + name + ": " + result.error.message);
+    }
+
+    const profilesById = {};
+    for (const profile of profilesResult.data || []) profilesById[profile.id] = profile.username;
+
+    const commentUserIds = [...new Set((commentsResult.data || []).map(c => c.user_id).filter(Boolean))];
+    let commentProfiles = {};
+    if (commentUserIds.length) {
+      const { data: people, error: peopleError } = await supabaseClient
+        .from("profiles").select("id, username").in("id", commentUserIds);
+      if (peopleError) console.warn("No se pudieron cargar autores de comentarios:", peopleError.message);
+      for (const person of people || []) commentProfiles[person.id] = person.username;
     }
     if (request !== videosRequest) return;
+
+    const voteCounts = {};
+    const myVotes = {};
+    for (const vote of votesResult.data || []) {
+      if (!voteCounts[vote.video_id]) voteCounts[vote.video_id] = { likes: 0, dislikes: 0 };
+      if (Number(vote.vote) === 1) voteCounts[vote.video_id].likes++;
+      if (Number(vote.vote) === -1) voteCounts[vote.video_id].dislikes++;
+      if (currentUser && vote.user_id === currentUser.id) myVotes[vote.video_id] = Number(vote.vote);
+    }
+
+    const viewCounts = {};
+    for (const view of viewsResult.data || []) viewCounts[view.video_id] = (viewCounts[view.video_id] || 0) + 1;
+
+    const followerCounts = {};
+    const mySubscriptions = new Set();
+    for (const sub of subscriptionsResult.data || []) {
+      followerCounts[sub.creator_id] = (followerCounts[sub.creator_id] || 0) + 1;
+      if (currentUser && sub.follower_id === currentUser.id) mySubscriptions.add(sub.creator_id);
+    }
+
+    const commentsByVideo = {};
+    for (const comment of commentsResult.data || []) {
+      if (!commentsByVideo[comment.video_id]) commentsByVideo[comment.video_id] = [];
+      commentsByVideo[comment.video_id].push(comment);
+    }
 
     for (const videoData of videos) {
       const card = document.createElement("article");
       card.className = "video";
+      card.id = "video-" + videoData.id;
 
       const heading = document.createElement("h3");
       heading.textContent = videoData.title || "Video sin título";
 
       const author = document.createElement("p");
       author.className = "video-author";
-      author.textContent = videoData.user_id && profilesById[videoData.user_id]
-        ? "Publicado por " + profilesById[videoData.user_id] + ".Nai"
-        : "Publicación anterior";
+      const creatorName = videoData.user_id && profilesById[videoData.user_id];
+      author.textContent = creatorName ? "Publicado por " + creatorName + ".Nai" : "Publicación anterior";
 
       let videoUrl = videoData.video_url;
       if (!videoUrl && videoData.storage_path) {
@@ -549,8 +782,7 @@ async function showVideos() {
       date.className = "video-date";
       if (videoData.created_at) {
         const parsedDate = new Date(videoData.created_at);
-        date.textContent = Number.isNaN(parsedDate.getTime())
-          ? "" : parsedDate.toLocaleString("es-MX");
+        date.textContent = Number.isNaN(parsedDate.getTime()) ? "" : parsedDate.toLocaleString("es-MX");
       }
 
       card.appendChild(heading);
@@ -562,6 +794,10 @@ async function showVideos() {
         player.preload = "metadata";
         player.playsInline = true;
         player.src = videoUrl;
+        player.addEventListener("play", () => {
+          const stats = card.querySelector(".social-stats");
+          if (stats) registerView(videoData.id, stats);
+        }, { once: true });
         card.appendChild(player);
       } else {
         const unavailable = document.createElement("p");
@@ -571,7 +807,98 @@ async function showVideos() {
 
       card.appendChild(description);
       if (date.textContent) card.appendChild(date);
+
+      const counts = voteCounts[videoData.id] || { likes: 0, dislikes: 0 };
+      const stats = document.createElement("div");
+      stats.className = "social-stats";
+      const likesText = document.createElement("span");
+      likesText.textContent = "Likes: " + formatCount(counts.likes);
+      const dislikesText = document.createElement("span");
+      dislikesText.textContent = "Dislikes: " + formatCount(counts.dislikes);
+      const viewsText = document.createElement("span");
+      viewsText.dataset.views = String(viewCounts[videoData.id] || 0);
+      viewsText.textContent = "Vistas: " + formatCount(viewCounts[videoData.id] || 0);
+      stats.append(likesText, dislikesText, viewsText);
+      card.appendChild(stats);
+
+      const actions = document.createElement("div");
+      actions.className = "video-actions";
+      const likeButton = makeButton("👍 " + formatCount(counts.likes));
+      if (myVotes[videoData.id] === 1) likeButton.classList.add("active");
+      likeButton.addEventListener("click", () => castVote(videoData.id, 1, likeButton));
+      const dislikeButton = makeButton("👎 " + formatCount(counts.dislikes));
+      if (myVotes[videoData.id] === -1) dislikeButton.classList.add("active");
+      dislikeButton.addEventListener("click", () => castVote(videoData.id, -1, dislikeButton));
+      const shareButton = makeButton("Compartir");
+      shareButton.addEventListener("click", () => shareVideo(videoData.id, videoData.title));
+      actions.append(likeButton, dislikeButton, shareButton);
+
+      if (videoData.user_id && videoData.user_id !== (currentUser && currentUser.id)) {
+        const subscribeButton = makeButton(
+          (mySubscriptions.has(videoData.user_id) ? "Siguiendo" : "Seguir") +
+          " · " + formatCount(followerCounts[videoData.user_id] || 0)
+        );
+        subscribeButton.addEventListener("click", () => toggleSubscription(videoData.user_id, subscribeButton));
+        actions.appendChild(subscribeButton);
+      } else if (videoData.user_id) {
+        const ownFollowers = document.createElement("span");
+        ownFollowers.className = "social-stats";
+        ownFollowers.textContent = "Seguidores: " + formatCount(followerCounts[videoData.user_id] || 0);
+        actions.appendChild(ownFollowers);
+      }
+      card.appendChild(actions);
+
+      const commentsArea = document.createElement("section");
+      commentsArea.className = "comments-area";
+      const commentsHeading = document.createElement("h4");
+      commentsHeading.textContent = "Comentarios (" + formatCount((commentsByVideo[videoData.id] || []).length) + ")";
+      commentsArea.appendChild(commentsHeading);
+
+      const commentList = commentsByVideo[videoData.id] || [];
+      if (commentList.length === 0) {
+        const noComments = document.createElement("p");
+        noComments.className = "video-date";
+        noComments.textContent = "Todavía no hay comentarios.";
+        commentsArea.appendChild(noComments);
+      } else {
+        for (const comment of commentList.slice(-10)) {
+          const item = document.createElement("div");
+          item.className = "comment";
+          const name = document.createElement("strong");
+          name.textContent = (commentProfiles[comment.user_id] || "Usuario") + ".Nai";
+          const content = document.createElement("p");
+          content.textContent = comment.content;
+          const time = document.createElement("small");
+          time.textContent = new Date(comment.created_at).toLocaleString("es-MX");
+          item.append(name, content, time);
+          commentsArea.appendChild(item);
+        }
+      }
+
+      const form = document.createElement("div");
+      form.className = "comment-form";
+      const textarea = document.createElement("textarea");
+      textarea.maxLength = 1000;
+      textarea.placeholder = currentUser && currentProfile
+        ? "Escribe un comentario..."
+        : "Inicia sesión y crea tu perfil .Nai para comentar.";
+      textarea.disabled = !(currentUser && currentProfile);
+      const commentButton = makeButton("Comentar");
+      const commentStatus = document.createElement("p");
+      commentStatus.className = "comment-status";
+      commentButton.disabled = !(currentUser && currentProfile);
+      commentButton.addEventListener("click", () => postComment(videoData.id, textarea, commentStatus, commentButton));
+      form.append(textarea, commentButton, commentStatus);
+      commentsArea.appendChild(form);
+      card.appendChild(commentsArea);
+
       videosContainer.appendChild(card);
+    }
+
+    const requestedVideo = new URLSearchParams(window.location.search).get("v");
+    if (requestedVideo) {
+      const target = document.getElementById("video-" + requestedVideo);
+      if (target) setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
     }
   } catch (error) {
     if (request !== videosRequest) return;
@@ -583,7 +910,7 @@ async function showVideos() {
   }
 }
 
-// 15. CONECTAR BOTONES
+// 16. CONECTAR BOTONES
 $("loginButton").addEventListener("click", login);
 $("signupButton").addEventListener("click", signup);
 $("googleButton").addEventListener("click", loginGoogle);
@@ -591,7 +918,7 @@ $("saveProfileButton").addEventListener("click", createProfile);
 $("logoutButton").addEventListener("click", logout);
 uploadButton.addEventListener("click", uploadVideo);
 
-// 16. INICIAR PÁGINA
+// 17. INICIAR PÁGINA
 if (initialize()) {
   supabaseClient.auth.onAuthStateChange(() => {
     // Las consultas se inician fuera del callback de autenticación.
